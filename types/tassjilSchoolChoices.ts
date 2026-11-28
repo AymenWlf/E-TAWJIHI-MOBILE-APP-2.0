@@ -31,7 +31,17 @@ export type TassjilSchool = {
   dateDebutInscription?: string | null;
   dateFinInscription?: string | null;
   schoolId?: number | string;
-  etablissementId?: number | string;
+  /** Id fiche Dev2 (navigation « Voir fiche »). Null si école CRM-only / spéciale. */
+  etablissementId?: number | string | null;
+  /** Id établissement côté CRM (panier). */
+  crmEstablishmentId?: number | string | null;
+  /** Alias explicite id Dev2 (même valeur que etablissementId quand hasDev2Fiche). */
+  dev2EstablishmentId?: number | string | null;
+  hasDev2Fiche?: boolean;
+  /** Campagne scolaire (ex. 2026-2027). */
+  campagne?: string | null;
+  /** facultes_publiques_acces_ouvert | prives_sur_demande */
+  specialKind?: string | null;
   /** Critères éligibilité (enrichis apinew) — filtrage client si besoin. */
   filieresAcceptees?: string[] | null;
   specialitesBacMissionAcceptees?: string[] | null;

@@ -1478,6 +1478,9 @@ export type HomeCopyKey =
   | 'tassjilStatSuivi'
   | 'tassjilAcceptanceTitle'
   | 'tassjilLearnMore'
+  | 'tassjilCampagneLabel'
+  | 'tassjilSpecialFacOuvert'
+  | 'tassjilSpecialPrivesDemande'
   | 'tassjilRegistrationWindow'
   | 'tassjilSchoolsSubtitle'
   | 'tassjilSchoolsLoading'
@@ -1493,6 +1496,16 @@ export type HomeCopyKey =
   | 'tassjilFilterEmptyTitle'
   | 'tassjilFilterEmptyBody'
   | 'sidebarEvents'
+  | 'sidebarOrientationSessions'
+  | 'orientationSessionsTitle'
+  | 'orientationSessionsHomeTitle'
+  | 'orientationSessionsHomeSeeAll'
+  | 'orientationSessionsLocked'
+  | 'orientationSessionsUnlockCta'
+  | 'orientationSessionsReplay'
+  | 'orientationSessionsPdf'
+  | 'orientationSessionsReplayPending'
+  | 'orientationSessionsEmpty'
   | 'sidebarSectionDiscover'
   | 'sidebarSectionTools'
   | 'sidebarSectionShop'
@@ -1522,6 +1535,8 @@ export type HomeCopyKey =
   | 'eventsRegError'
   | 'eventsRegisterExternalLink'
   | 'eventsConnectionPending'
+  | 'eventsMeetJoin'
+  | 'eventsMeetPending'
   | 'eventsExternalRegClosed'
   | 'eventsExternalDefaultInfo'
   | 'eventsUnregister'
@@ -1535,6 +1550,7 @@ export type HomeCopyKey =
   | 'eventsKindWebinar'
   | 'eventsKindLive'
   | 'eventsKindEvent'
+  | 'eventsKindOrientation'
   | 'eventsPastBadge'
   | 'eventsRegisteredLabel'
   | 'eventsPlacesLabel'
@@ -3200,9 +3216,9 @@ export const HOME_COPY: Record<AppLocale, Record<HomeCopyKey, string>> = {
     shopRemoveFromCartA11y: 'Retirer du panier',
   shopBuyNow: 'Commander',
   shopBuyNowA11y: 'Commander maintenant',
-  shopServiceWhatsAppOrder: 'Commander sur WhatsApp',
-  shopServiceWhatsAppUpgrade: 'Upgrade par WhatsApp',
-  shopServiceWhatsAppHint: 'La commande et l’upgrade se font sur WhatsApp. L’équipe confirme ensuite les modalités de paiement.',
+  shopServiceWhatsAppOrder: 'Commander ce service',
+  shopServiceWhatsAppUpgrade: 'Upgrade sur WhatsApp',
+  shopServiceWhatsAppHint: 'Nouvelle commande : formulaire puis WhatsApp. Upgrade : contact direct de votre conseiller (ou 06 55 69 06 32).',
     shopViewProductA11y: 'Voir le produit',
     shopViewServiceA11y: 'Voir le service',
     shopThankHeroTitle: 'Merci pour votre commande',
@@ -3429,6 +3445,9 @@ export const HOME_COPY: Record<AppLocale, Record<HomeCopyKey, string>> = {
     tassjilStatSuivi: 'Statut de suivi',
     tassjilAcceptanceTitle: "Détails d'acceptation",
     tassjilLearnMore: 'Voir la fiche école',
+    tassjilCampagneLabel: 'Campagne {campagne}',
+    tassjilSpecialFacOuvert: 'Facultés / univ. accès ouvert',
+    tassjilSpecialPrivesDemande: 'Privés sur demande',
     tassjilRegistrationWindow: 'Inscriptions : {start} → {end}',
     tassjilSchoolsSubtitle:
       'Toutes les écoles TASSJIL du système, y compris celles dont les inscriptions ne sont pas encore ouvertes',
@@ -3447,6 +3466,16 @@ export const HOME_COPY: Record<AppLocale, Record<HomeCopyKey, string>> = {
     tassjilFilterEmptyTitle: 'Aucun résultat',
     tassjilFilterEmptyBody: 'Aucune école ne correspond aux filtres sélectionnés.',
     sidebarEvents: 'Événements',
+    sidebarOrientationSessions: 'Séances d’orientation',
+    orientationSessionsTitle: 'Séances d’orientation',
+    orientationSessionsHomeTitle: 'Séances d’orientation',
+    orientationSessionsHomeSeeAll: 'Voir tout',
+    orientationSessionsLocked: 'Réservé aux abonnés TAWJIH PLUS et TASSJIL.',
+    orientationSessionsUnlockCta: 'Découvrir TAWJIH PLUS',
+    orientationSessionsReplay: 'Voir l’enregistrement',
+    orientationSessionsPdf: 'Ouvrir la présentation PDF',
+    orientationSessionsReplayPending: 'L’enregistrement sera bientôt disponible.',
+    orientationSessionsEmpty: 'Aucune séance pour le moment.',
     sidebarSectionDiscover: 'Découvrir',
     sidebarSectionTools: 'Outils & orientation',
     sidebarSectionShop: 'Boutique',
@@ -3477,7 +3506,9 @@ export const HOME_COPY: Record<AppLocale, Record<HomeCopyKey, string>> = {
     eventsRegError: "Impossible de s'inscrire.",
     eventsRegisterExternalLink: "Lien d'inscription",
     eventsConnectionPending:
-      'Le lien de connexion (visio) sera affiché après déblocage manuel. Utilisez le lien d’inscription externe si disponible.',
+      'Le lien Meet s’activera automatiquement avant le début (compte à rebours). Vous pouvez aussi utiliser le lien d’inscription externe s’il est proposé.',
+    eventsMeetJoin: 'Rejoindre le Meet',
+    eventsMeetPending: 'Meet bientôt disponible',
     eventsExternalRegClosed: 'Inscription externe non disponible.',
     eventsExternalDefaultInfo:
       'Les inscriptions se font via une page externe (bouton ci-dessous), pas via le formulaire E-TAWJIHI.',
@@ -3491,6 +3522,7 @@ export const HOME_COPY: Record<AppLocale, Record<HomeCopyKey, string>> = {
     eventsKindWebinar: 'Webinaire',
     eventsKindLive: 'Live',
     eventsKindEvent: 'Événement',
+    eventsKindOrientation: 'Séance d’orientation',
     eventsPastBadge: 'Terminé',
     eventsRegisteredLabel: 'inscrits',
     eventsPlacesLabel: 'Places',
@@ -5141,9 +5173,9 @@ export const HOME_COPY: Record<AppLocale, Record<HomeCopyKey, string>> = {
     shopRemoveFromCartA11y: 'إزالة من السلة',
   shopBuyNow: 'اطلب الآن',
   shopBuyNowA11y: 'اطلب الآن',
-  shopServiceWhatsAppOrder: 'اطلب عبر WhatsApp',
+  shopServiceWhatsAppOrder: 'اطلب هذه الخدمة',
   shopServiceWhatsAppUpgrade: 'ترقية عبر WhatsApp',
-  shopServiceWhatsAppHint: 'الطلب والترقية عبر WhatsApp. يؤكد الفريق بعد ذلك طرق الدفع.',
+  shopServiceWhatsAppHint: 'طلب جديد: نموذج ثم WhatsApp. الترقية: تواصل مباشر مع مستشارك (أو 06 55 69 06 32).',
     shopViewProductA11y: 'عرض المنتج',
     shopViewServiceA11y: 'عرض الخدمة',
     shopThankHeroTitle: 'شكرًا على طلبك',
@@ -5363,6 +5395,9 @@ export const HOME_COPY: Record<AppLocale, Record<HomeCopyKey, string>> = {
     tassjilStatSuivi: 'حالة المتابعة',
     tassjilAcceptanceTitle: 'تفاصيل القبول',
     tassjilLearnMore: 'عرض بطاقة المدرسة',
+    tassjilCampagneLabel: 'حملة {campagne}',
+    tassjilSpecialFacOuvert: 'كليات / جامعات ولوج مفتوح',
+    tassjilSpecialPrivesDemande: 'خاص عند الطلب',
     tassjilRegistrationWindow: 'التسجيل: {start} → {end}',
     tassjilSchoolsSubtitle: 'متابعة تسجيلاتك المتزامنة مع فريق E-Tawjihi',
     tassjilSchoolsLoading: 'جاري تحميل مدارسك…',
@@ -5378,6 +5413,16 @@ export const HOME_COPY: Record<AppLocale, Record<HomeCopyKey, string>> = {
     tassjilFilterEmptyTitle: 'لا توجد نتائج',
     tassjilFilterEmptyBody: 'لا توجد مدرسة تطابق الفلاتر المحددة.',
     sidebarEvents: 'الفعاليات',
+    sidebarOrientationSessions: 'جلسات التوجيه',
+    orientationSessionsTitle: 'جلسات التوجيه',
+    orientationSessionsHomeTitle: 'جلسات التوجيه',
+    orientationSessionsHomeSeeAll: 'عرض الكل',
+    orientationSessionsLocked: 'مخصص لمشتركي TAWJIH PLUS و TASSJIL.',
+    orientationSessionsUnlockCta: 'اكتشف TAWJIH PLUS',
+    orientationSessionsReplay: 'مشاهدة التسجيل',
+    orientationSessionsPdf: 'فتح عرض PDF',
+    orientationSessionsReplayPending: 'سيتوفّر التسجيل قريبًا.',
+    orientationSessionsEmpty: 'لا توجد جلسات حالياً.',
     sidebarSectionDiscover: 'اكتشف',
     sidebarSectionTools: 'أدوات وإرشاد',
     sidebarSectionShop: 'المتجر',
@@ -5407,7 +5452,9 @@ export const HOME_COPY: Record<AppLocale, Record<HomeCopyKey, string>> = {
     eventsRegError: 'تعذّر التسجيل.',
     eventsRegisterExternalLink: 'رابط التسجيل',
     eventsConnectionPending:
-      'سيظهر رابط الاتصال بعد تفعيل يدوي. استخدم رابط التسجيل الخارجي إن وُجد.',
+      'سيُفعَّل رابط Meet تلقائياً قبل البداية (عدّ تنازلي). يمكنكم أيضاً استخدام رابط التسجيل الخارجي إن وُجد.',
+    eventsMeetJoin: 'الانضمام إلى Meet',
+    eventsMeetPending: 'Meet قريباً',
     eventsExternalRegClosed: 'التسجيل الخارجي غير متاح.',
     eventsExternalDefaultInfo:
       'التسجيل يتم عبر صفحة خارجية (الزر أدناه)، وليس عبر نموذج التوجيهي.',
@@ -5422,6 +5469,7 @@ export const HOME_COPY: Record<AppLocale, Record<HomeCopyKey, string>> = {
     eventsKindWebinar: 'ندوة عبر الويب',
     eventsKindLive: 'بث مباشر',
     eventsKindEvent: 'فعالية',
+    eventsKindOrientation: 'جلسة توجيه',
     eventsPastBadge: 'انتهت',
     eventsRegisteredLabel: 'مسجّل',
     eventsPlacesLabel: 'المقاعد',

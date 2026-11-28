@@ -3,7 +3,7 @@ import { httpDeleteJson, httpGetJson, httpPostJson } from '@/services/http';
 import { fireAndForget } from '@/utils/fireAndForget';
 import { getMobileVisitorId } from '@/utils/visitorId';
 
-export type PlatformEventKind = 'webinar' | 'live' | 'event';
+export type PlatformEventKind = 'webinar' | 'live' | 'event' | 'orientation';
 
 export type PlatformEventRegistrationPolicy = 'manual' | 'closes_at' | 'when_full' | 'event_end';
 
@@ -33,6 +33,18 @@ export type PlatformEventBrief = {
   locationMapsUrl?: string | null;
   onlineUrl?: string | null;
   connectionLinkPending?: boolean;
+  /** Instant d’activation auto du Meet (ISO). */
+  onlineLinkAvailableAt?: string | null;
+  onlineLinkUnlockMinutesBefore?: number;
+  recordingUrl?: string | null;
+  recordingPending?: boolean;
+  hasRecording?: boolean;
+  presentationPdfUrl?: string | null;
+  presentationPdfPending?: boolean;
+  hasPresentationPdf?: boolean;
+  accessLocked?: boolean;
+  accessRestricted?: boolean;
+  requiresTawjihPlus?: boolean;
   registrationSource?: PlatformEventRegistrationSource;
   externalRegistrationUrl?: string | null;
   registrationInfoMessage?: string | null;
@@ -105,6 +117,30 @@ function coercePlatformEventBrief(row: PlatformEventBrief): PlatformEventBrief {
     registrationPolicy: row.registrationPolicy ?? 'closes_at',
     registrationSource,
     connectionLinkPending: row.connectionLinkPending === true,
+    onlineLinkAvailableAt:
+      typeof row.onlineLinkAvailableAt === 'string' && row.onlineLinkAvailableAt.trim() !== ''
+        ? row.onlineLinkAvailableAt.trim()
+        : null,
+    onlineLinkUnlockMinutesBefore:
+      typeof row.onlineLinkUnlockMinutesBefore === 'number' &&
+      Number.isFinite(row.onlineLinkUnlockMinutesBefore)
+        ? Math.max(0, Math.floor(row.onlineLinkUnlockMinutesBefore))
+        : undefined,
+    recordingUrl:
+      typeof row.recordingUrl === 'string' && row.recordingUrl.trim() !== ''
+        ? row.recordingUrl.trim()
+        : null,
+    recordingPending: row.recordingPending === true,
+    hasRecording: row.hasRecording === true,
+    presentationPdfUrl:
+      typeof row.presentationPdfUrl === 'string' && row.presentationPdfUrl.trim() !== ''
+        ? row.presentationPdfUrl.trim()
+        : null,
+    presentationPdfPending: row.presentationPdfPending === true,
+    hasPresentationPdf: row.hasPresentationPdf === true,
+    accessLocked: row.accessLocked === true,
+    accessRestricted: row.accessRestricted === true || row.requiresTawjihPlus === true,
+    requiresTawjihPlus: row.requiresTawjihPlus === true || row.accessRestricted === true,
     externalRegistrationUrl: row.externalRegistrationUrl ?? null,
     registrationInfoMessage: row.registrationInfoMessage ?? null,
     registrationInfoMessageAr: row.registrationInfoMessageAr ?? null,
@@ -122,9 +158,16 @@ type ItemResponse = { success: boolean; data: PlatformEventBrief };
 export async function fetchPlatformEvents(
   accessToken: string | undefined,
   scope: 'upcoming' | 'past' | 'all' | 'live' = 'upcoming',
-  options?: { throwOnError?: boolean },
+  options?: { throwOnError?: boolean; kind?: PlatformEventKind | null },
 ): Promise<PlatformEventBrief[]> {
-  const url = buildApiUrl(`/api/platform-events?scope=${encodeURIComponent(scope)}&limit=80`);
+  const kindQs =
+    options?.kind &&
+    ['webinar', 'live', 'event', 'orientation'].includes(options.kind)
+      ? `&kind=${encodeURIComponent(options.kind)}`
+      : '';
+  const url = buildApiUrl(
+    `/api/platform-events?scope=${encodeURIComponent(scope)}&limit=80${kindQs}`,
+  );
   const headers: HeadersInit = {};
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   try {

@@ -10,6 +10,8 @@ export function platformEventKindLabel(
       return t('eventsKindWebinar');
     case 'live':
       return t('eventsKindLive');
+    case 'orientation':
+      return t('eventsKindOrientation');
     default:
       return t('eventsKindEvent');
   }

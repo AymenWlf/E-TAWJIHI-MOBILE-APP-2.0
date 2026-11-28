@@ -308,12 +308,15 @@ export function EstablishmentLeadGenForm({
     setSubmitting(true);
     try {
       const phoneForApi = buildPhoneForApi(phone);
+      const rawEmail = email.trim();
+      const emailForApi =
+        rawEmail !== '' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail) ? rawEmail : undefined;
       await submitReferencingLead({
         placementId: placement.placementId,
         establishmentId: establishment.id,
         campaignId: placement.campaignId ?? undefined,
         name: name.trim(),
-        email: email.trim() || undefined,
+        email: emailForApi,
         phone: phoneForApi || undefined,
         message: message.trim() || undefined,
         source: 'referencing',

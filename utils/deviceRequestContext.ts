@@ -1,9 +1,11 @@
 import { getAuthPlatform, getOrCreateDeviceId } from '@/utils/deviceId';
 import { getDeviceLabel } from '@/utils/deviceLabel';
+import { resolveOrientationTakenOn } from '@/utils/orientationTakenOn';
 
 export const DEVICE_ID_HEADER = 'X-ETawjihi-Device-Id';
 export const DEVICE_PLATFORM_HEADER = 'X-ETawjihi-Platform';
 export const DEVICE_LABEL_HEADER = 'X-ETawjihi-Device-Label';
+export const DEVICE_TAKEN_ON_HEADER = 'X-ETawjihi-Taken-On';
 
 let cachedDeviceId: string | null = null;
 let cachedPlatform: string | null = null;
@@ -33,5 +35,6 @@ export function getDeviceRequestHeaders(): Record<string, string> {
   if (cachedDeviceLabel) {
     headers[DEVICE_LABEL_HEADER] = cachedDeviceLabel;
   }
+  headers[DEVICE_TAKEN_ON_HEADER] = resolveOrientationTakenOn();
   return headers;
 }

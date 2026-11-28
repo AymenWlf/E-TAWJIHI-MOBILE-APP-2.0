@@ -5,9 +5,21 @@ import {
 } from '@/utils/eligibility';
 
 function resolveEstablishmentId(school: TassjilSchool): number {
-  const raw = school.etablissementId ?? school.schoolId;
+  const raw = school.dev2EstablishmentId ?? school.etablissementId ?? school.schoolId;
   const n = typeof raw === 'number' ? raw : Number.parseInt(String(raw ?? ''), 10);
   return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+/** Clé de dédoublonnage : Dev2 id, sinon CRM id (écoles spéciales sans fiche Dev2). */
+function resolveDedupKey(school: TassjilSchool): string {
+  const dev2 = resolveEstablishmentId(school);
+  if (dev2 > 0) return `d:${dev2}`;
+  const crmRaw = school.crmEstablishmentId;
+  const crm =
+    typeof crmRaw === 'number' ? crmRaw : Number.parseInt(String(crmRaw ?? ''), 10);
+  if (Number.isFinite(crm) && crm > 0) return `c:${crm}`;
+  const id = String(school.id ?? '').trim();
+  return id !== '' ? `i:${id}` : `r:${school.schoolName}`;
 }
 
 export function hasTassjilSchoolActivity(school: TassjilSchool): boolean {
@@ -45,6 +57,11 @@ function mergeSchoolRows(primary: TassjilSchool, secondary: TassjilSchool): Tass
     isSelected: primary.isSelected || secondary.isSelected,
     statut_inscription: statutInscription,
     statut_suivi: statutSuivi,
+    campagne: primary.campagne || secondary.campagne || null,
+    specialKind: primary.specialKind || secondary.specialKind || null,
+    crmEstablishmentId: primary.crmEstablishmentId ?? secondary.crmEstablishmentId ?? null,
+    dev2EstablishmentId: primary.dev2EstablishmentId ?? secondary.dev2EstablishmentId ?? null,
+    hasDev2Fiche: Boolean(primary.hasDev2Fiche || secondary.hasDev2Fiche),
     filieresAcceptees: primary.filieresAcceptees?.length
       ? primary.filieresAcceptees
       : secondary.filieresAcceptees,
@@ -61,29 +78,23 @@ export function mergeAllTassjilSchools(
   selected: TassjilSchool[],
   available: TassjilSchool[] | undefined,
 ): TassjilSchool[] {
-  const byId = new Map<number, TassjilSchool>();
+  const byKey = new Map<string, TassjilSchool>();
 
   for (const school of selected) {
-    const eid = resolveEstablishmentId(school);
-    if (eid > 0) {
-      byId.set(eid, school);
-    }
+    byKey.set(resolveDedupKey(school), school);
   }
 
   for (const school of available ?? []) {
-    const eid = resolveEstablishmentId(school);
-    if (eid <= 0) {
-      continue;
-    }
-    const existing = byId.get(eid);
+    const key = resolveDedupKey(school);
+    const existing = byKey.get(key);
     if (existing) {
-      byId.set(eid, mergeSchoolRows(existing, school));
+      byKey.set(key, mergeSchoolRows(existing, school));
     } else {
-      byId.set(eid, school);
+      byKey.set(key, school);
     }
   }
 
-  return Array.from(byId.values());
+  return Array.from(byKey.values());
 }
 
 /** TOP : écoles sélectionnées ; PLUS : panier + catalogue Mes étudiants. */

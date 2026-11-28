@@ -14,6 +14,16 @@ const DEV_LOCAL_PORT = (process.env.EXPO_PUBLIC_API_PORT ?? '8001').trim() || '8
 const DEV_API_HOST_OVERRIDE = (process.env.EXPO_PUBLIC_DEV_API_HOST ?? '').trim();
 
 /**
+ * Forcer HTTP direct vers Symfony (`symfony serve --no-tls`) — native uniquement.
+ * Sur Expo Web, on utilise le proxy Metro (même origine) : voir metro.config.js.
+ *
+ *   EXPO_PUBLIC_API_INSECURE_HTTP=1
+ */
+const DEV_FORCE_HTTP =
+  (process.env.EXPO_PUBLIC_API_INSECURE_HTTP ?? '').trim() === '1' ||
+  (process.env.EXPO_PUBLIC_API_INSECURE_HTTP ?? '').trim().toLowerCase() === 'true';
+
+/**
  * URL de production utilisée hors `__DEV__` (ou comme dernier recours).
  */
 const PROD_URL = 'https://apinew.e-tawjihi.ma';
@@ -79,12 +89,28 @@ function getDevHost(): string {
   return lan ?? 'localhost';
 }
 
+function localDevScheme(host: string): 'http' | 'https' {
+  if (DEV_FORCE_HTTP) return 'http';
+  // Native : HTTPS local (cert Symfony). Web n’utilise pas ce chemin (proxy Metro).
+  if (host === 'localhost' || host === '127.0.0.1' || host === '10.0.2.2') {
+    return 'https';
+  }
+  return 'http';
+}
+
 export function getApiBaseUrl(): string {
   const raw = (process.env.EXPO_PUBLIC_API_BASE_URL ?? '').trim().replace(/\/$/, '');
   if (raw) return raw;
 
   if (__DEV__) {
-    return `http://${getDevHost()}:${DEV_LOCAL_PORT}`;
+    // Expo Web : même origine (http://localhost:8081) → metro.config.js proxifie
+    // /api|/uploads vers https://127.0.0.1:8001 (secure:false). Évite
+    // ERR_CERT_AUTHORITY_INVALID + 307 CORS sur preflight.
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.location?.origin) {
+      return window.location.origin.replace(/\/$/, '');
+    }
+    const host = getDevHost();
+    return `${localDevScheme(host)}://${host}:${DEV_LOCAL_PORT}`;
   }
 
   return PROD_URL;
@@ -108,5 +134,12 @@ export function buildApiUrl(path: string, query?: Record<string, string | number
  */
 export function isDevApiBaseUrl(): boolean {
   const base = getApiBaseUrl();
-  return /(^http:\/\/(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[0-1])\.))/.test(base);
+  return (
+    /(^https?:\/\/(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[0-1])\.))/.test(base) ||
+    // Expo Web via proxy Metro (même origine :8081)
+    (Platform.OS === 'web' &&
+      __DEV__ &&
+      typeof window !== 'undefined' &&
+      /^(localhost|127\.0\.0\.1)$/.test(window.location?.hostname ?? ''))
+  );
 }

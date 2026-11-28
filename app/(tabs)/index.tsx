@@ -18,6 +18,7 @@ import { LoadErrorState, loadErrorRetryLabel } from '@/components/ui/LoadErrorSt
 import { HomeLatestAnnouncementsSection } from '@/components/home/HomeLatestAnnouncementsSection';
 import { HomeMostVisitedSchoolsSection } from '@/components/home/HomeMostVisitedSchoolsSection';
 import { HomeOrientationAccessSection } from '@/components/home/HomeOrientationAccessSection';
+import { HomeOrientationSessionsSection } from '@/components/home/HomeOrientationSessionsSection';
 import { HomePracticalInfoSection, type PracticalInfoItem } from '@/components/home/HomePracticalInfoSection';
 import {
   HomeStackedPackCards,
@@ -95,6 +96,10 @@ import {
 import { fetchUserActiveServices, type UserActiveCommercialService } from '@/services/userActiveServices';
 import { fetchBacResultsConfig } from '@/services/bacResults';
 import {
+  fetchPlatformEvents,
+  type PlatformEventBrief,
+} from '@/services/platformEvents';
+import {
   formatOrientation1BacUnlockDate,
   isOrientation1BacUnlocked,
 } from '@/constants/orientation1bacAccess';
@@ -133,6 +138,8 @@ function HomeTabScreen() {
   const [mostVisitedLoading, setMostVisitedLoading] = useState(true);
   const [latestAnnouncements, setLatestAnnouncements] = useState<ContestAnnouncementCard[]>([]);
   const [latestAnnouncementsLoading, setLatestAnnouncementsLoading] = useState(true);
+  const [orientationSessions, setOrientationSessions] = useState<PlatformEventBrief[]>([]);
+  const [orientationSessionsLoading, setOrientationSessionsLoading] = useState(true);
   const [homeRefreshing, setHomeRefreshing] = useState(false);
   const [bacResultsConfig, setBacResultsConfig] = useState<BacResultsCardConfig>(
     BAC_RESULTS_STATIC_DEFAULT,
@@ -739,29 +746,34 @@ function HomeTabScreen() {
     const gen = ++homeFeedLoadGenRef.current;
     setMostVisitedLoading(true);
     setLatestAnnouncementsLoading(true);
+    setOrientationSessionsLoading(true);
     try {
       if (options?.force) {
         clearContestAnnouncementsListCache();
       }
       const token = await getValidAccessTokenRef.current();
-      const [schools, announcementsResult] = await Promise.all([
+      const [schools, announcementsResult, orientationRows] = await Promise.all([
         fetchMostVisitedEstablishments(10),
         options?.force
           ? fetchContestAnnouncements({ accessToken: token })
           : fetchContestAnnouncementsCached(token),
+        fetchPlatformEvents(token ?? undefined, 'upcoming', { kind: 'orientation' }),
       ]);
       if (gen !== homeFeedLoadGenRef.current) return;
       setMostVisitedSchools(schools);
       setLatestAnnouncements(announcementsResult.items);
+      setOrientationSessions(orientationRows);
     } catch (e) {
       if (gen !== homeFeedLoadGenRef.current) return;
       setMostVisitedSchools([]);
       setLatestAnnouncements([]);
+      setOrientationSessions([]);
       setHomeLoadError(getUserFacingLoadError(e, tRef.current, { context: 'generic' }));
     } finally {
       if (gen === homeFeedLoadGenRef.current) {
         setMostVisitedLoading(false);
         setLatestAnnouncementsLoading(false);
+        setOrientationSessionsLoading(false);
       }
     }
   }, []);
@@ -778,6 +790,14 @@ function HomeTabScreen() {
       pathname: `/etablissements/${item.id}/${item.slug ?? ''}`,
       params: { listIdx: String(index) },
     } as never);
+  }, []);
+
+  const onPressOrientationSession = useCallback((item: PlatformEventBrief) => {
+    router.push(`/evenements/${item.id}` as never);
+  }, []);
+
+  const openOrientationSessions = useCallback(() => {
+    router.push('/(tabs)/evenements?kind=orientation' as never);
   }, []);
 
   const refreshHome = useCallback(async () => {
@@ -970,6 +990,14 @@ function HomeTabScreen() {
           tawjihPlusLoading={tawjihPlusLoading || homeRefreshing}
           onOpenTawjihPlusProduct={openTawjihPlusProduct}
           loading={false}
+        />
+
+        <HomeOrientationSessionsSection
+          width={stackCardW}
+          items={orientationSessions}
+          loading={orientationSessionsLoading || homeRefreshing}
+          onPressSession={onPressOrientationSession}
+          onSeeMore={openOrientationSessions}
         />
 
         <HomeMostVisitedSchoolsSection

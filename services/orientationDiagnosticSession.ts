@@ -1,4 +1,5 @@
 import { buildApiUrl } from '@/constants/api';
+import { resolveOrientationTakenOn } from '@/utils/orientationTakenOn';
 import type {
   DiagnosticAnswers,
   DiagnosticStep,
@@ -79,9 +80,12 @@ export async function saveOrientationDiagnosticStep(
     clientUpdatedAt: string;
   },
 ): Promise<OrientationDiagnosticServerSession | null> {
-  const res = await httpPutJson<Envelope<OrientationDiagnosticServerSession>, typeof body>(
+  const res = await httpPutJson<
+    Envelope<OrientationDiagnosticServerSession>,
+    typeof body & { takenOn: ReturnType<typeof resolveOrientationTakenOn> }
+  >(
     buildApiUrl('/api/orientation-diagnostic/session/step'),
-    body,
+    { ...body, takenOn: resolveOrientationTakenOn() },
     { headers: authHeaders(token) },
   );
   return res.data ?? null;

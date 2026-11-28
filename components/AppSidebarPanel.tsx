@@ -172,6 +172,15 @@ export function AppSidebarPanel() {
         iconColor: homeShell.greenDark,
       },
       {
+        id: 'orientation-sessions',
+        href: '/(tabs)/evenements?kind=orientation',
+        icon: 'graduation-cap',
+        iconKind: 'fa',
+        labelKey: 'sidebarOrientationSessions',
+        iconBg: 'rgba(51, 62, 143, 0.12)',
+        iconColor: brand.primary,
+      },
+      {
         id: 'daily',
         href: '/daily-challenge',
         icon: 'bolt',

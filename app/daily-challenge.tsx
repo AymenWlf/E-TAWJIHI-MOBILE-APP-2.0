@@ -19,7 +19,6 @@ import {
 import { router, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { TawjihPlusUpgradeCta } from '@/components/inscriptions/TawjihPlusPaywall';
 import { DailyChallengeHubLoadingSkeleton } from '@/components/daily-challenge/DailyChallengeHubLoadingSkeleton';
 import { ZipSnakeGrid } from '@/components/daily-challenge/ZipSnakeGrid';
 import { LoadingCardStack } from '@/components/ui/CardLoadingSkeleton';
@@ -44,8 +43,6 @@ import {
 } from '@/services/dailyChallenge';
 import { getZipGridPrefixIssue, getZipSnakeNextHintCellIndex, scoreZipGridPath } from '@/constants/zipPuzzleVariants';
 import { isDevApiBaseUrl } from '@/constants/api';
-import { TAWJIH_PLUS_PRODUCT_PATH } from '@/constants/tawjihPlusAccess';
-import { useTawjihPlusAccess } from '@/contexts/TawjihPlusAccessContext';
 import { useShopFlowSystemBars } from '@/hooks/useShopFlowSystemBars';
 import { homeShell } from '@/theme/homeShell';
 import { brand, fontSize, radius, spacing } from '@/theme/tokens';
@@ -314,7 +311,6 @@ function leaderboardDataToVm(d: DailyChallengeLeaderboardData): LeaderboardVm {
 export default function DailyChallengeScreen() {
   const { t, isRTL, locale } = useLocale();
   const { getValidAccessToken, user } = useAuth();
-  const { hasAccess: tawjihPlusAccess, loading: tawjihPlusAccessLoading } = useTawjihPlusAccess();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const headerPadTop = insets.top + spacing.sm;
@@ -370,15 +366,6 @@ export default function DailyChallengeScreen() {
   const games = useMemo(() => (today?.games?.length ? today.games : []), [today?.games]);
 
   const playedAnyGameToday = useMemo(() => games.some((g) => g.played), [games]);
-
-  const playLocked =
-    tawjihPlusAccessLoading ||
-    !tawjihPlusAccess ||
-    Boolean(user && today?.requiresTawjihPlusForPlay);
-
-  const openTawjihPlus = useCallback(() => {
-    router.push(TAWJIH_PLUS_PRODUCT_PATH as never);
-  }, []);
 
   useEffect(() => {
     lbVmRef.current = lbVm;
@@ -503,13 +490,6 @@ export default function DailyChallengeScreen() {
   }, [load]);
 
   useEffect(() => {
-    if (playLocked && step === 'quiz') {
-      setStep('hub');
-      setActiveGame(null);
-    }
-  }, [playLocked, step]);
-
-  useEffect(() => {
     if (step !== 'hub' || !user) return;
     const notices = today?.streak?.notices;
     if (!notices?.length) return;
@@ -539,15 +519,11 @@ export default function DailyChallengeScreen() {
   }, []);
 
   const firstPlayableGame = useMemo(() => {
-    if (!user || playLocked) return null;
+    if (!user) return null;
     return games.find((g) => !g.played && canPlayGame(g)) ?? null;
-  }, [user, playLocked, games, canPlayGame]);
+  }, [user, games, canPlayGame]);
 
   const startQuizFor = (g: DailyChallengeGameEntry) => {
-    if (playLocked) {
-      openTawjihPlus();
-      return;
-    }
     if (g.played) return;
     if (g.type === 'zip' && g.zip) {
       setZipSnakeStarted(false);
@@ -621,14 +597,6 @@ export default function DailyChallengeScreen() {
     try {
       const res = await submitDailyChallenge(token, activeGame.id, finalAnswers, duration);
       if (!res.success || !res.data) {
-        const msg = (res.message ?? '').toLowerCase();
-        if (msg.includes('tawjih plus')) {
-          void load({ silent: true });
-          setStep('hub');
-          openTawjihPlus();
-          zipAutoSubmittedRef.current = false;
-          return;
-        }
         setError(getUserFacingApiFailureMessage(t, { context: 'dailyChallenge' }));
         setStep('quiz');
         zipAutoSubmittedRef.current = false;
@@ -979,7 +947,7 @@ export default function DailyChallengeScreen() {
     step === 'hub' &&
     today?.available &&
     user &&
-    (firstPlayableGame != null || showHubLeaderboardCta || playLocked)
+    (firstPlayableGame != null || showHubLeaderboardCta)
       ? Math.max(insets.bottom, spacing.sm) +
         (firstPlayableGame != null && showHubLeaderboardCta ? 64 : 56)
       : 0;
@@ -1162,22 +1130,8 @@ export default function DailyChallengeScreen() {
               <View style={styles.card}>
                 <Text style={[styles.missionsTitle, isRTL && styles.rtl]}>{t('dailyChallengeMissionsTitle')}</Text>
                 <Text style={[styles.hubIntro, isRTL && styles.rtl]}>{t('dailyChallengePickGames')}</Text>
-                {allDone && !playLocked ? (
+                {allDone ? (
                   <Text style={[styles.allDone, isRTL && styles.rtl]}>{t('dailyChallengeAllDone')}</Text>
-                ) : null}
-                {playLocked ? (
-                  <View style={styles.tawjihPlusUpsellCard}>
-                    <View style={[styles.tawjihPlusUpsellIcon, isRTL && styles.rowReverse]}>
-                      <FontAwesome name="lock" size={20} color={brand.primary} />
-                    </View>
-                    <Text style={[styles.tawjihPlusUpsellTitle, isRTL && styles.rtl]}>
-                      {t('dailyChallengeTawjihPlusTitle')}
-                    </Text>
-                    <Text style={[styles.tawjihPlusUpsellHint, isRTL && styles.rtl]}>
-                      {t('dailyChallengeTawjihPlusHint')}
-                    </Text>
-                    <TawjihPlusUpgradeCta onPress={openTawjihPlus} style={styles.tawjihPlusUpsellCta} />
-                  </View>
                 ) : null}
                 {!user ? (
                   <Text style={[styles.hint, isRTL && styles.rtl]}>{t('dailyChallengeLoginHint')}</Text>
@@ -1222,7 +1176,7 @@ export default function DailyChallengeScreen() {
                             <Text style={styles.btnSecTxt}>{t('dailyChallengeSeeScore')}</Text>
                           </Pressable>
                         ) : null}
-                        {g.type === 'zip' && user && !g.played && canPlayGame(g) && !playLocked ? (
+                        {g.type === 'zip' && user && !g.played && canPlayGame(g) ? (
                           <View style={styles.missionPlayWrap}>
                             <AnimatedPlayButton
                               label={t('dailyChallengePlayThis')}
@@ -1230,18 +1184,6 @@ export default function DailyChallengeScreen() {
                               isRTL={isRTL}
                             />
                           </View>
-                        ) : null}
-                        {user && !g.played && canPlayGame(g) && playLocked ? (
-                          <Pressable
-                            style={styles.missionPlayLocked}
-                            onPress={openTawjihPlus}
-                            accessibilityRole="button"
-                            accessibilityLabel={t('inscTawjihPlusUpgradeCta')}>
-                            <FontAwesome name="lock" size={12} color={brand.primary} />
-                            <Text style={[styles.missionPlayLockedTxt, isRTL && styles.rtl]}>
-                              {t('inscTawjihPlusUpgradeCta')}
-                            </Text>
-                          </Pressable>
                         ) : null}
                       </View>
                     </View>
@@ -1807,7 +1749,7 @@ export default function DailyChallengeScreen() {
         {step === 'hub' &&
         today?.available &&
         user &&
-        (firstPlayableGame != null || showHubLeaderboardCta || playLocked) ? (
+        (firstPlayableGame != null || showHubLeaderboardCta) ? (
           <View
             style={[
               styles.hubFooterFixed,
@@ -1828,20 +1770,12 @@ export default function DailyChallengeScreen() {
                 >
                   <Text style={styles.hubFooterBtnPrimaryTxt}>{t('dailyChallengePlayThis')}</Text>
                 </Pressable>
-              ) : playLocked ? (
-                <TawjihPlusUpgradeCta
-                  onPress={openTawjihPlus}
-                  style={[
-                    showHubLeaderboardCta ? styles.hubFooterBtnHalf : styles.hubFooterBtnFull,
-                    styles.hubFooterUpsellCta,
-                  ]}
-                />
               ) : null}
               {showHubLeaderboardCta ? (
                 <Pressable
                   style={[
                     styles.hubFooterBtnSecondary,
-                    firstPlayableGame != null || playLocked ? styles.hubFooterBtnHalf : styles.hubFooterBtnFull,
+                    firstPlayableGame != null ? styles.hubFooterBtnHalf : styles.hubFooterBtnFull,
                   ]}
                   onPress={() => void openLeaderboard(primaryLeaderboardGameId)}
                 >

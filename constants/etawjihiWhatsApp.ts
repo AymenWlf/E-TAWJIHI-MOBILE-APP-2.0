@@ -36,6 +36,19 @@ export function formatEtawjihiOfficialWhatsAppDisplay(): string {
   return d.startsWith('+') ? d : `+${d}`;
 }
 
+/** Convertit un numéro local / international en digits wa.me (ex. 2126…). */
+export function phoneToWhatsAppWaDigits(phone: string): string {
+  let d = phone.replace(/\D/g, '');
+  if (!d) return '';
+  if (d.startsWith('00')) d = d.slice(2);
+  if (d.startsWith('0') && d.length === 10) {
+    d = `212${d.slice(1)}`;
+  } else if (d.length === 9 && (d.startsWith('6') || d.startsWith('7'))) {
+    d = `212${d}`;
+  }
+  return d;
+}
+
 export function formatMoroccoPhoneDisplay(phone: string): string {
   let d = phone.replace(/\D/g, '');
   if (d.startsWith('212') && d.length >= 12) {

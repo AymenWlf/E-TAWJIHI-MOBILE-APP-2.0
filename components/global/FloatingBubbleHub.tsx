@@ -6,9 +6,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   ETAWJIHI_SUPPORT_WHATSAPP_WA_DIGITS,
+  phoneToWhatsAppWaDigits,
 } from '@/constants/etawjihiWhatsApp';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLocale } from '@/contexts/LocaleContext';
+import { fetchAssignedCommercialAgent } from '@/services/mobileServiceOrder';
 import { fetchUserActiveServices } from '@/services/userActiveServices';
 import { getUserProfile } from '@/services/userProfile';
 import { brand, spacing } from '@/theme/tokens';
@@ -25,7 +27,7 @@ const TAB_BAR_EXTRA = 56;
 const WHATSAPP_GREEN = '#25D366';
 
 /**
- * Bulle flottante WhatsApp — contact E-TAWJIHI pour toute demande d’information.
+ * Bulle flottante WhatsApp — agent assigné du compte si disponible, sinon 06 55 69 06 32.
  */
 const HIDDEN_ROUTE_PREFIXES = [
   'login',
@@ -40,6 +42,8 @@ const HIDDEN_ROUTE_PREFIXES = [
   'daily-challenge',
   /** Test et rapport d’orientation. */
   'diagnostic-orientation',
+  /** Formulaire commande + remerciement WhatsApp. */
+  'boutique/service-order',
 ] as const;
 
 export function FloatingBubbleHub() {
@@ -50,6 +54,7 @@ export function FloatingBubbleHub() {
   const route = segments.join('/');
   const [contractNumber, setContractNumber] = useState<string | null>(null);
   const [profileFullName, setProfileFullName] = useState('');
+  const [agentWaDigits, setAgentWaDigits] = useState<string | null>(null);
 
   const hidden = useMemo(() => {
     if (isLoading || !user) return true;
@@ -69,6 +74,7 @@ export function FloatingBubbleHub() {
     if (!user) {
       setContractNumber(null);
       setProfileFullName('');
+      setAgentWaDigits(null);
       return;
     }
     let cancelled = false;
@@ -76,20 +82,28 @@ export function FloatingBubbleHub() {
       const token = await getValidAccessToken();
       if (!token || cancelled) return;
       try {
-        const [services, profile] = await Promise.all([
+        const [services, profile, agentData] = await Promise.all([
           fetchUserActiveServices(token),
           authFullName ? Promise.resolve(null) : getUserProfile(token),
+          fetchAssignedCommercialAgent(token).catch(() => null),
         ]);
         if (!cancelled) {
           setContractNumber(pickPrimaryContractNumber(services));
           if (!authFullName && profile) {
             setProfileFullName(formatUserFullName(profile.prenom, profile.nom));
           }
+          const agent = agentData?.assignedAgent ?? null;
+          const digits =
+            (agent?.whatsappWaDigits || '').trim() ||
+            phoneToWhatsAppWaDigits(agent?.numeroWhatsapp || agent?.tel || '') ||
+            null;
+          setAgentWaDigits(digits && digits.length >= 9 ? digits : null);
         }
       } catch {
         if (!cancelled) {
           setContractNumber(null);
           if (!authFullName) setProfileFullName('');
+          setAgentWaDigits(null);
         }
       }
     })();
@@ -112,9 +126,9 @@ export function FloatingBubbleHub() {
   const openWhatsApp = useCallback(() => {
     void openWhatsAppChat({
       message: buildPrefillMessage(),
-      phoneWaDigits: ETAWJIHI_SUPPORT_WHATSAPP_WA_DIGITS,
+      phoneWaDigits: agentWaDigits || ETAWJIHI_SUPPORT_WHATSAPP_WA_DIGITS,
     });
-  }, [buildPrefillMessage]);
+  }, [buildPrefillMessage, agentWaDigits]);
 
   if (hidden) {
     return null;

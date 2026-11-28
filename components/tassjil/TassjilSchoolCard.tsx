@@ -50,7 +50,20 @@ export function TassjilSchoolCard({ school }: Props) {
   const statutSuiviDisplay = getStatutDisplay(school.statut_suivi ?? undefined, isArabic);
   const defaultDisplay = { label: '—', color: brand.textMuted, bgColor: brand.backgroundSoft };
 
-  const establishmentId = school.etablissementId ?? school.schoolId;
+  // Uniquement id Dev2 — jamais l’id CRM (évite 404 sur écoles spéciales / twins divergents).
+  const establishmentId =
+    school.hasDev2Fiche === false
+      ? null
+      : school.dev2EstablishmentId ?? school.etablissementId ?? school.schoolId;
+  const specialKindLabel =
+    school.specialKind === 'facultes_publiques_acces_ouvert'
+      ? t('tassjilSpecialFacOuvert')
+      : school.specialKind === 'prives_sur_demande'
+        ? t('tassjilSpecialPrivesDemande')
+        : null;
+  const campagneLabel = school.campagne
+    ? t('tassjilCampagneLabel').replace('{campagne}', school.campagne)
+    : null;
   const estForName = {
     nom: (school.nom ?? school.schoolName ?? '').trim() || null,
     nomArabe: (school.nomArabe ?? school.schoolNameArabic ?? '').trim() || null,
@@ -91,9 +104,8 @@ export function TassjilSchoolCard({ school }: Props) {
     : null;
 
   const openDetail = () => {
-    if (establishmentId) {
-      const id = Number(establishmentId);
-      if (!Number.isFinite(id) || id <= 0) return;
+    const id = Number(establishmentId);
+    if (Number.isFinite(id) && id > 0) {
       const slug = (school.slug ?? '').trim() || 'fiche';
       router.push(`/etablissements/${id}/${slug}` as never);
       return;
@@ -131,7 +143,19 @@ export function TassjilSchoolCard({ school }: Props) {
                 </View>
               ) : null}
               {school.schoolType ? <EstablishmentTypeBadge type={school.schoolType} size="xs" /> : null}
+              {specialKindLabel ? (
+                <View style={styles.specialPill}>
+                  <Text style={styles.specialPillTxt} numberOfLines={1}>
+                    {specialKindLabel}
+                  </Text>
+                </View>
+              ) : null}
             </View>
+            {campagneLabel ? (
+              <Text style={[styles.campagneTxt, isRTL && styles.rtlText]} numberOfLines={1}>
+                {campagneLabel}
+              </Text>
+            ) : null}
           </View>
           <View style={[styles.registrationPill, { backgroundColor: registrationPillBg }]}>
             <FontAwesome name={registrationInfo.icon} size={11} color={registrationInfo.color} />
@@ -197,7 +221,7 @@ export function TassjilSchoolCard({ school }: Props) {
           </View>
         ) : null}
 
-        {establishmentId || school.websiteUrl ? (
+        {(Number(establishmentId) > 0 || school.websiteUrl) ? (
           <Pressable
             accessibilityRole="button"
             onPress={openDetail}
@@ -266,6 +290,25 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: 6,
+  },
+  campagneTxt: {
+    fontSize: fontSize.xs,
+    fontWeight: '600',
+    color: brand.textMuted,
+  },
+  specialPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radius.sm,
+    backgroundColor: 'rgba(14, 165, 233, 0.12)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(14, 165, 233, 0.28)',
+    maxWidth: '100%',
+  },
+  specialPillTxt: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#0369A1',
   },
   siglePill: {
     paddingHorizontal: 8,

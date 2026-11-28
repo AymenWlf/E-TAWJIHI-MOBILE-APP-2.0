@@ -2,7 +2,7 @@ import FontAwesome from '@expo/vector-icons/FontAwesome';
 import * as Linking from 'expo-linking';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -20,7 +20,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { CommunityQnaSection } from '@/components/community/CommunityQnaSection';
+import { EventMeetLinkButton } from '@/components/events/EventMeetLinkButton';
 import { EstablishmentDescriptionHtml } from '@/components/schools/EstablishmentDescriptionHtml';
 import { LiveNowPill } from '@/components/events/LiveNowPill';
 import { SidebarMenuIconButton } from '@/components/SidebarMenuIconButton';
@@ -46,6 +46,7 @@ import { resolvePlatformEventCoverUri } from '@/utils/platformEventCover';
 import { platformEventDisplayTitle, platformEventKindBadgeText } from '@/utils/platformEventLocale';
 import { contactStatusLabelMobile } from '@/utils/platformEventRegistrationLabels';
 import { formatPlatformEventDurationMobile } from '@/utils/eventDuration';
+import { TAWJIH_PLUS_PRODUCT_PATH } from '@/constants/tawjihPlusAccess';
 import { classifyApiError, getUserFacingApiError, getUserFacingLoadError } from '@/utils/apiError';
 import { formatPlatformEventDetailDateTime } from '@/utils/platformEventFormat';
 import { DIR_RTL } from '@/utils/layoutDirection';
@@ -127,18 +128,12 @@ const detailStyles = StyleSheet.create({
 });
 
 export default function EvenementDetailScreen() {
-  const { id: rawId, qnaQ: rawQnaQ } = useLocalSearchParams<{ id: string; qnaQ?: string | string[] }>();
+  const { id: rawId } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const { t, isRTL, locale } = useLocale();
   const { getValidAccessToken, user, reloadMe } = useAuth();
   const id = Number(rawId);
-  const highlightQuestionId = useMemo(() => {
-    const s = Array.isArray(rawQnaQ) ? rawQnaQ[0] : rawQnaQ;
-    const n = Number(s ?? 0);
-    return Number.isFinite(n) && n > 0 ? n : null;
-  }, [rawQnaQ]);
-  const scrollRef = useRef<ScrollView>(null);
 
   const [ev, setEv] = useState<PlatformEventBrief | null>(null);
   const [loading, setLoading] = useState(true);
@@ -235,8 +230,8 @@ export default function EvenementDetailScreen() {
     }
   }, [load]);
 
-  const openOnline = async () => {
-    const u = ev?.onlineUrl?.trim();
+  const openHttpUrl = async (raw: string | null | undefined) => {
+    const u = raw?.trim();
     if (!u) return;
     const href = /^https?:\/\//i.test(u) ? u : `https://${u}`;
     try {
@@ -246,15 +241,20 @@ export default function EvenementDetailScreen() {
     }
   };
 
+  const openOnline = async () => {
+    await openHttpUrl(ev?.onlineUrl);
+  };
+
+  const openRecording = async () => {
+    await openHttpUrl(ev?.recordingUrl);
+  };
+
+  const openPresentationPdf = async () => {
+    await openHttpUrl(ev?.presentationPdfUrl);
+  };
+
   const openLocationMaps = async () => {
-    const u = ev?.locationMapsUrl?.trim();
-    if (!u) return;
-    const href = /^https?:\/\//i.test(u) ? u : `https://${u}`;
-    try {
-      await Linking.openURL(href);
-    } catch {
-      Alert.alert('', t('eventsLoadError'));
-    }
+    await openHttpUrl(ev?.locationMapsUrl);
   };
 
   const openRegisterModal = async () => {
@@ -407,7 +407,6 @@ export default function EvenementDetailScreen() {
 
       <View style={styles.mainColumn}>
       <ScrollView
-        ref={scrollRef}
         style={[styles.body, isRTL && DIR_RTL]}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: spacing.section * 2 + spacing.xxl }]}
         showsVerticalScrollIndicator={false}
@@ -559,13 +558,72 @@ export default function EvenementDetailScreen() {
               <Text style={[styles.proseMuted, isRTL && styles.rtl]}>{registrationExplain}</Text>
             </SectionCard>
           ) : null}
-          {ev.connectionLinkPending ? (
-            <View style={styles.regPendingBox}>
-              <Text style={[styles.regPendingTxt, isRTL && styles.rtl]}>{t('eventsConnectionPending')}</Text>
-            </View>
+          {!ev.accessLocked && (ev.onlineUrl || ev.connectionLinkPending) ? (
+            <SectionCard>
+              <EventMeetLinkButton
+                onlineUrl={ev.onlineUrl}
+                connectionLinkPending={ev.connectionLinkPending}
+                onlineLinkAvailableAt={ev.onlineLinkAvailableAt}
+                isRTL={isRTL}
+                joinLabel={t('eventsMeetJoin')}
+                pendingLabel={t('eventsMeetPending')}
+                onBecameAvailable={() => {
+                  void load();
+                }}
+              />
+              {ev.connectionLinkPending ? (
+                <Text style={[styles.proseMuted, isRTL && styles.rtl, { marginTop: spacing.sm }]}>
+                  {t('eventsConnectionPending')}
+                </Text>
+              ) : null}
+            </SectionCard>
           ) : null}
 
-          {!ev.isPast ? (
+          {ev.accessLocked ? (
+            <SectionCard style={styles.lockCard}>
+              <FontAwesome name="lock" size={22} color={brand.primary} />
+              <Text style={[styles.lockTitle, isRTL && styles.rtl]}>{t('orientationSessionsLocked')}</Text>
+              <Pressable
+                onPress={() => router.push(TAWJIH_PLUS_PRODUCT_PATH as never)}
+                style={({ pressed }) => [styles.primaryBtnLg, pressed && { opacity: 0.92 }]}
+              >
+                <Text style={styles.primaryBtnLgTxt}>{t('orientationSessionsUnlockCta')}</Text>
+              </Pressable>
+            </SectionCard>
+          ) : null}
+
+          {!ev.accessLocked && (ev.recordingUrl || ev.presentationPdfUrl || ev.recordingPending) ? (
+            <SectionCard>
+              <Text style={[styles.sectionHeading, isRTL && styles.rtl]}>
+                {t('orientationSessionsReplay')}
+              </Text>
+              {ev.recordingPending && !ev.recordingUrl ? (
+                <Text style={[styles.proseMuted, isRTL && styles.rtl]}>
+                  {t('orientationSessionsReplayPending')}
+                </Text>
+              ) : null}
+              {ev.recordingUrl ? (
+                <Pressable
+                  onPress={() => void openRecording()}
+                  style={({ pressed }) => [styles.primaryBtnLg, { marginTop: 8 }, pressed && { opacity: 0.92 }]}
+                >
+                  <FontAwesome name="play-circle" size={18} color={brand.white} />
+                  <Text style={styles.primaryBtnLgTxt}>{t('orientationSessionsReplay')}</Text>
+                </Pressable>
+              ) : null}
+              {ev.presentationPdfUrl ? (
+                <Pressable
+                  onPress={() => void openPresentationPdf()}
+                  style={({ pressed }) => [styles.secondaryBtnLg, { marginTop: 10 }, pressed && { opacity: 0.92 }]}
+                >
+                  <FontAwesome name="file-pdf-o" size={16} color={brand.primary} />
+                  <Text style={styles.secondaryBtnLgTxt}>{t('orientationSessionsPdf')}</Text>
+                </Pressable>
+              ) : null}
+            </SectionCard>
+          ) : null}
+
+          {!ev.accessLocked && !ev.isPast ? (
             <SectionCard style={styles.actionsCard}>
               {!registered ? (
                 <>
@@ -628,7 +686,7 @@ export default function EvenementDetailScreen() {
                 </View>
               ) : null}
             </SectionCard>
-          ) : registered && !confirmed ? (
+          ) : !ev.accessLocked && registered && !confirmed ? (
             <SectionCard>
               <Pressable
                 disabled={busy}
@@ -638,7 +696,7 @@ export default function EvenementDetailScreen() {
                 <Text style={styles.primaryBtnLgTxt}>{t('eventsConfirmPresence')}</Text>
               </Pressable>
             </SectionCard>
-          ) : confirmed ? (
+          ) : !ev.accessLocked && confirmed ? (
             <SectionCard style={styles.successCard}>
               <Text style={[styles.confirmedTxt, isRTL && styles.rtl]}>{t('eventsConfirmPresence')} ✓</Text>
             </SectionCard>
@@ -664,18 +722,6 @@ export default function EvenementDetailScreen() {
                   emptyLabel={t('eventsDetailDescription')}
                 />
               </View>
-            </SectionCard>
-          ) : null}
-
-          {Number.isFinite(id) && id > 0 ? (
-            <SectionCard>
-              <CommunityQnaSection
-                contextType="platform_event"
-                contextId={id}
-                variant="embedded"
-                highlightQuestionId={highlightQuestionId}
-                scrollParentRef={scrollRef}
-              />
             </SectionCard>
           ) : null}
         </View>
@@ -942,8 +988,10 @@ const styles = StyleSheet.create({
   },
   primaryBtnLgTxt: { color: brand.white, fontWeight: '800', fontSize: fontSize.md },
   secondaryBtnLg: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: brand.border,
     backgroundColor: brand.white,
@@ -1036,6 +1084,19 @@ const styles = StyleSheet.create({
   regBannerOpen: { color: '#15803d' },
   regBannerClosed: { color: '#be123c' },
   regHint: { marginTop: spacing.sm, fontSize: fontSize.xs, color: '#be123c', fontWeight: '600' },
+  lockCard: {
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: brand.chatSurface,
+    borderColor: 'rgba(51, 62, 143, 0.18)',
+  },
+  lockTitle: {
+    fontSize: fontSize.md,
+    fontWeight: '700',
+    color: brand.text,
+    textAlign: 'center',
+    lineHeight: 22,
+  },
   regPendingBox: {
     marginTop: spacing.sm,
     padding: spacing.md,

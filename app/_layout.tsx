@@ -205,6 +205,7 @@ function RootLayoutNav({ onBootstrapComplete }: { onBootstrapComplete: () => voi
               <Stack.Screen name="boutique/cart" options={{ headerShown: false }} />
               <Stack.Screen name="boutique/checkout" options={{ headerShown: false }} />
               <Stack.Screen name="boutique/thank-you" options={{ headerShown: false }} />
+              <Stack.Screen name="boutique/service-order" options={{ headerShown: false }} />
               <Stack.Screen name="compte/commande/[publicId]" options={{ headerShown: false }} />
               <Stack.Screen name="compte/fidelite" options={{ headerShown: false }} />
               <Stack.Screen name="compte/fidelite-catalogue" options={{ headerShown: false }} />

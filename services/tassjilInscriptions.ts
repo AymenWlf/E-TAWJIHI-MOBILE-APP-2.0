@@ -51,18 +51,42 @@ export async function resendLegacyLinkOtp(
   );
 }
 
+function asOptionalId(raw: unknown): number | string | null {
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) return raw;
+  if (typeof raw === 'string' && raw.trim() !== '' && Number(raw) > 0) return raw.trim();
+  return null;
+}
+
 function normalizeTassjilSchool(raw: Record<string, unknown>): TassjilSchool {
-  const eid = raw.etablissementId ?? raw.schoolId ?? raw.establishmentId;
+  const hasDev2Fiche = raw.hasDev2Fiche === true || raw.hasDev2Fiche === 1 || raw.hasDev2Fiche === '1';
+  // Nav fiche : uniquement id Dev2 (jamais id CRM seul).
+  const dev2Id =
+    asOptionalId(raw.dev2EstablishmentId) ??
+    (hasDev2Fiche || raw.hasDev2Fiche === undefined
+      ? asOptionalId(raw.etablissementId) ?? asOptionalId(raw.schoolId) ?? asOptionalId(raw.establishmentId)
+      : null);
+  // Si hasDev2Fiche === false explicitement → pas de nav fiche Dev2.
+  const navId = raw.hasDev2Fiche === false || raw.hasDev2Fiche === 0 || raw.hasDev2Fiche === '0' ? null : dev2Id;
+  const crmId = asOptionalId(raw.crmEstablishmentId);
+  const specialKindRaw = raw.specialKind ?? raw.special_kind;
+  const specialKind =
+    typeof specialKindRaw === 'string' && specialKindRaw.trim() !== '' ? specialKindRaw.trim() : null;
+  const campagne =
+    typeof raw.campagne === 'string' && raw.campagne.trim() !== '' ? raw.campagne.trim() : null;
+
   const nom = String(raw.nom ?? raw.titre ?? '').trim();
   const nomArabe = String(raw.nomArabe ?? raw.schoolNameArabic ?? '').trim();
   const schoolName = String(raw.schoolName ?? nom).trim();
   const schoolNameArabic = String(raw.schoolNameArabic ?? nomArabe ?? nom).trim();
+  const fallbackId = crmId ?? navId;
 
   return {
-    id: String(raw.id ?? eid ?? ''),
+    id: String(raw.id ?? fallbackId ?? ''),
     nom: nom || null,
     nomArabe: nomArabe || null,
-    schoolName: schoolName || (typeof eid === 'number' || typeof eid === 'string' ? `École #${eid}` : 'École'),
+    schoolName:
+      schoolName ||
+      (fallbackId != null ? `École #${fallbackId}` : 'École'),
     schoolNameArabic: schoolNameArabic || schoolName,
     sigle: typeof raw.sigle === 'string' ? raw.sigle : null,
     slug: typeof raw.slug === 'string' ? raw.slug : null,
@@ -72,7 +96,12 @@ function normalizeTassjilSchool(raw: Record<string, unknown>): TassjilSchool {
     city: String(raw.city ?? '').trim(),
     sector: typeof raw.sector === 'string' ? raw.sector : null,
     isSelected: raw.isSelected === true,
-    websiteUrl: typeof raw.websiteUrl === 'string' ? raw.websiteUrl : null,
+    websiteUrl:
+      typeof raw.websiteUrl === 'string'
+        ? raw.websiteUrl
+        : typeof raw.enSavoirPlusUrl === 'string'
+          ? raw.enSavoirPlusUrl
+          : null,
     description: typeof raw.description === 'string' ? raw.description : null,
     descriptionArabic: typeof raw.descriptionArabic === 'string' ? raw.descriptionArabic : null,
     schoolType: String(raw.schoolType ?? '').trim(),
@@ -102,8 +131,13 @@ function normalizeTassjilSchool(raw: Record<string, unknown>): TassjilSchool {
     dateDebutInscription:
       typeof raw.dateDebutInscription === 'string' ? raw.dateDebutInscription : null,
     dateFinInscription: typeof raw.dateFinInscription === 'string' ? raw.dateFinInscription : null,
-    schoolId: typeof eid === 'number' || typeof eid === 'string' ? eid : undefined,
-    etablissementId: typeof eid === 'number' || typeof eid === 'string' ? eid : undefined,
+    schoolId: navId ?? undefined,
+    etablissementId: navId,
+    crmEstablishmentId: crmId,
+    dev2EstablishmentId: navId,
+    hasDev2Fiche: navId != null,
+    campagne,
+    specialKind,
     filieresAcceptees: Array.isArray(raw.filieresAcceptees)
       ? raw.filieresAcceptees.filter((v): v is string => typeof v === 'string')
       : null,

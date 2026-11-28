@@ -9,7 +9,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** Liste de cartes événement (onglet Agenda). */
+/** Liste de cartes événement (onglet Agenda) — pleine largeur écran. */
 export function EventsListSkeleton({ count = 3, isRTL = false, style }: Props) {
   return (
     <View style={[styles.list, style]}>
@@ -22,6 +22,8 @@ export function EventsListSkeleton({ count = 3, isRTL = false, style }: Props) {
 
 const styles = StyleSheet.create({
   list: {
+    width: '100%',
+    alignSelf: 'stretch',
     gap: spacing.lg,
   },
 });

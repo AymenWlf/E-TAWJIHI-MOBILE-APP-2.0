@@ -9,43 +9,33 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** Squelette aligné sur une carte événement dans `evenements/index.tsx`. */
+/** Squelette aligné sur la carte événement redesignée. */
 export function EventsListCardSkeleton({ isRTL = false, style }: Props) {
   const pulseStyle = useSkeletonPulse();
 
   return (
     <View style={[styles.card, style]}>
-      <View style={[styles.cardAccentBar, isRTL && styles.cardAccentBarRtl]} />
-
       <View style={styles.cardImageWrap}>
         <SkeletonBlock style={styles.cardImage} pulseStyle={pulseStyle} />
         <View style={[styles.cardBadgesRow, isRTL && styles.rowRtl]}>
           <SkeletonBlock style={styles.kindPill} pulseStyle={pulseStyle} />
           <SkeletonBlock style={styles.livePill} pulseStyle={pulseStyle} />
         </View>
+        <View style={styles.heroTitleWrap}>
+          <SkeletonBlock style={styles.heroTitle} pulseStyle={pulseStyle} />
+          <SkeletonBlock style={styles.heroTitleShort} pulseStyle={pulseStyle} />
+        </View>
       </View>
 
       <View style={styles.cardBody}>
-        <SkeletonBlock style={styles.cardTitle} pulseStyle={pulseStyle} />
-        <SkeletonBlock style={[styles.cardTitle, styles.cardTitleShort]} pulseStyle={pulseStyle} />
-        <View style={styles.titleDivider} />
+        <View style={[styles.chipRow, isRTL && styles.rowRtl]}>
+          <SkeletonBlock style={styles.infoChip} pulseStyle={pulseStyle} />
+          <SkeletonBlock style={styles.infoChip} pulseStyle={pulseStyle} />
+        </View>
 
-        <View style={styles.metaBlock}>
-          {Array.from({ length: 3 }, (_, i) => (
-            <View key={i} style={[styles.metaRow, isRTL && styles.rowRtl]}>
-              <SkeletonBlock style={styles.metaIcon} pulseStyle={pulseStyle} />
-              <View style={styles.metaTextCol}>
-                {i === 1 ? (
-                  <>
-                    <SkeletonBlock style={styles.metaCaption} pulseStyle={pulseStyle} />
-                    <SkeletonBlock style={styles.metaLine} pulseStyle={pulseStyle} />
-                  </>
-                ) : (
-                  <SkeletonBlock style={[styles.metaLine, i === 2 && styles.metaLineShort]} pulseStyle={pulseStyle} />
-                )}
-              </View>
-            </View>
-          ))}
+        <View style={styles.statusBlock}>
+          <SkeletonBlock style={styles.statusLine} pulseStyle={pulseStyle} />
+          <SkeletonBlock style={[styles.statusLine, styles.statusLineShort]} pulseStyle={pulseStyle} />
         </View>
 
         <View style={[styles.statsRow, isRTL && styles.rowRtl]}>
@@ -71,37 +61,26 @@ export function EventsListCardSkeleton({ isRTL = false, style }: Props) {
 
 const styles = StyleSheet.create({
   card: {
+    width: '100%',
+    alignSelf: 'stretch',
     backgroundColor: homeShell.card,
     borderRadius: radius.xl,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: homeShell.borderOnWhite,
-    position: 'relative',
-  },
-  cardAccentBar: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 4,
-    zIndex: 2,
-    backgroundColor: homeShell.green,
-    borderTopLeftRadius: radius.xl,
-    borderBottomLeftRadius: radius.xl,
-  },
-  cardAccentBarRtl: {
-    left: undefined,
-    right: 0,
-    borderTopLeftRadius: 0,
-    borderBottomLeftRadius: 0,
-    borderTopRightRadius: radius.xl,
-    borderBottomRightRadius: radius.xl,
+    borderColor: 'rgba(51, 62, 143, 0.12)',
+    shadowColor: '#333E8F',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.1,
+    shadowRadius: 18,
+    elevation: 4,
   },
   cardImageWrap: {
     width: '100%',
-    aspectRatio: 16 / 9,
-    backgroundColor: '#e2e8f0',
+    aspectRatio: 16 / 10,
+    minHeight: 168,
+    backgroundColor: brand.chatSurface,
     position: 'relative',
+    overflow: 'hidden',
   },
   cardImage: {
     ...StyleSheet.absoluteFillObject,
@@ -109,108 +88,98 @@ const styles = StyleSheet.create({
   },
   cardBadgesRow: {
     position: 'absolute',
-    left: spacing.sm,
-    right: spacing.sm,
-    top: spacing.sm,
+    left: spacing.md,
+    right: spacing.md,
+    top: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    zIndex: 2,
   },
   rowRtl: { flexDirection: 'row-reverse' },
   kindPill: {
-    width: 72,
-    height: 24,
+    width: 88,
+    height: 28,
     borderRadius: radius.full,
     backgroundColor: SKELETON_BG_STRONG,
   },
   livePill: {
-    width: 56,
-    height: 24,
+    width: 64,
+    height: 28,
     borderRadius: radius.full,
     backgroundColor: SKELETON_BG,
   },
-  cardBody: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.md + 2,
-    paddingBottom: spacing.sm,
+  heroTitleWrap: {
+    position: 'absolute',
+    left: spacing.md,
+    right: spacing.md,
+    bottom: spacing.md,
+    gap: 8,
+    zIndex: 2,
   },
-  cardTitle: {
-    width: '92%',
+  heroTitle: {
+    width: '88%',
     height: 20,
-    borderRadius: 5,
-    backgroundColor: SKELETON_BG_STRONG,
+    borderRadius: 6,
+    backgroundColor: 'rgba(255,255,255,0.55)',
   },
-  cardTitleShort: {
-    width: '58%',
-    marginTop: 8,
+  heroTitleShort: {
+    width: '55%',
+    height: 18,
+    borderRadius: 6,
+    backgroundColor: 'rgba(255,255,255,0.35)',
   },
-  titleDivider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: 'rgba(15, 23, 42, 0.08)',
-    marginTop: spacing.sm,
-    marginBottom: spacing.md,
+  cardBody: {
+    width: '100%',
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
+    gap: spacing.md,
   },
-  metaBlock: {
-    gap: 10,
-    paddingVertical: spacing.sm + 2,
-    paddingHorizontal: spacing.sm + 2,
-    borderRadius: radius.lg,
-    backgroundColor: 'rgba(51, 62, 143, 0.05)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(51, 62, 143, 0.1)',
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-  },
-  metaIcon: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    marginTop: 2,
+  chipRow: { flexDirection: 'row', gap: 8 },
+  infoChip: {
+    flex: 1,
+    height: 42,
+    borderRadius: radius.md,
     backgroundColor: SKELETON_BG,
   },
-  metaTextCol: { flex: 1, minWidth: 0, gap: 4 },
-  metaCaption: {
+  statusBlock: {
+    gap: 10,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: brand.backgroundSoft,
+    borderWidth: 1,
+    borderColor: brand.border,
+  },
+  statusLine: {
+    width: '100%',
+    height: 16,
+    borderRadius: 4,
+    backgroundColor: SKELETON_BG_STRONG,
+  },
+  statusLineShort: { width: '70%' },
+  statsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: spacing.md,
+    backgroundColor: brand.chatSurface,
+    borderRadius: radius.lg,
+  },
+  statCell: { flex: 1, alignItems: 'center', gap: 6 },
+  statSep: {
+    width: StyleSheet.hairlineWidth,
+    alignSelf: 'stretch',
+    backgroundColor: 'rgba(51, 62, 143, 0.18)',
+  },
+  statLabel: {
     width: 64,
     height: 10,
     borderRadius: 3,
     backgroundColor: SKELETON_BG,
   },
-  metaLine: {
-    width: '100%',
-    height: 14,
-    borderRadius: 4,
-    backgroundColor: SKELETON_BG_STRONG,
-  },
-  metaLineShort: { width: '72%' },
-  statsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: spacing.md,
-    paddingVertical: spacing.sm + 2,
-    paddingHorizontal: spacing.sm,
-    backgroundColor: brand.white,
-    borderRadius: radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(15, 23, 42, 0.08)',
-  },
-  statCell: { flex: 1, alignItems: 'center', gap: 4 },
-  statSep: {
-    width: StyleSheet.hairlineWidth,
-    alignSelf: 'stretch',
-    backgroundColor: 'rgba(15,23,42,0.08)',
-  },
-  statLabel: {
-    width: 56,
-    height: 9,
-    borderRadius: 3,
-    backgroundColor: SKELETON_BG,
-  },
   statValue: {
-    width: 32,
-    height: 16,
+    width: 36,
+    height: 18,
     borderRadius: 4,
     backgroundColor: SKELETON_BG_STRONG,
   },
@@ -218,22 +187,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: spacing.md,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xs,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(15, 23, 42, 0.08)',
   },
   detailLink: {
     flex: 1,
     maxWidth: '70%',
-    height: 14,
+    height: 16,
     borderRadius: 4,
     backgroundColor: SKELETON_BG_STRONG,
   },
   detailChevron: {
-    width: 32,
-    height: 32,
+    width: 36,
+    height: 36,
     borderRadius: radius.full,
     backgroundColor: SKELETON_BG,
   },

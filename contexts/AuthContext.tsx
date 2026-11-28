@@ -18,6 +18,7 @@ import { confirmDeviceTransfer } from '@/services/deviceTransfer';
 import { initDeviceRequestContext } from '@/utils/deviceRequestContext';
 import { getAuthPlatform, getOrCreateDeviceId } from '@/utils/deviceId';
 import { getDeviceLabel } from '@/utils/deviceLabel';
+import { resolveOrientationTakenOn } from '@/utils/orientationTakenOn';
 import { httpGetJson, type ApiError } from '@/services/http';
 import { promptNotificationPermissionAfterAuth, unregisterPushToken } from '@/services/pushNotifications';
 import { clearPendingDiagnosticNavigation } from '@/utils/schoolDiagnosticBackgroundSubmit';
@@ -267,7 +268,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(
     async (phone: string, password: string, referralCode?: string | null, rememberMe = true): Promise<AuthUser> => {
-    const res = await registerWithPhonePassword(phone, password, referralCode);
+    const deviceId = await getOrCreateDeviceId();
+    const deviceLabel = await getDeviceLabel();
+    const res = await registerWithPhonePassword(phone, password, referralCode, {
+      deviceId,
+      platform: getAuthPlatform(),
+      deviceLabel,
+      takenOn: resolveOrientationTakenOn(),
+    });
     const at = extractToken(res);
     const rt = extractRefreshToken(res);
     // Only the access token is required — refreshToken may be absent on some server versions

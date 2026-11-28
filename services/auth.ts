@@ -114,15 +114,36 @@ export async function registerWithPhonePassword(
   phone: string,
   password: string,
   referralCode?: string | null,
+  device?: { deviceId: string; platform: string; deviceLabel?: string; takenOn?: string },
 ): Promise<LoginResponse> {
   const url = buildApiUrl('/api/register');
-  const body: { phone: string; password: string; referralCode?: string } = {
+  const body: {
+    phone: string;
+    password: string;
+    referralCode?: string;
+    deviceId?: string;
+    platform?: string;
+    deviceLabel?: string;
+    takenOn?: string;
+  } = {
     phone,
     password,
   };
   const code = (referralCode ?? '').trim();
   if (code.length > 0) {
     body.referralCode = code;
+  }
+  if (device?.deviceId) {
+    body.deviceId = device.deviceId;
+  }
+  if (device?.platform) {
+    body.platform = device.platform;
+  }
+  if (device?.deviceLabel?.trim()) {
+    body.deviceLabel = device.deviceLabel.trim();
+  }
+  if (device?.takenOn) {
+    body.takenOn = device.takenOn;
   }
   return await httpPostJson<LoginResponse, typeof body>(url, body);
 }
