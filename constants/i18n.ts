@@ -1517,9 +1517,13 @@ export type HomeCopyKey =
   | 'eventsDetailVenue'
   | 'eventsDetailLocationLabel'
   | 'eventsDetailRegistrationInfo'
+  | 'eventsTabAll'
   | 'eventsTabUpcoming'
   | 'eventsTabLive'
   | 'eventsTabPast'
+  | 'orientationSessionsPdfView'
+  | 'orientationSessionsPdfDownload'
+  | 'orientationSessionsWatchYoutube'
   | 'eventsEmpty'
   | 'eventsEmptyLive'
   | 'eventsRegister'
@@ -3487,9 +3491,13 @@ export const HOME_COPY: Record<AppLocale, Record<HomeCopyKey, string>> = {
     eventsDetailVenue: 'Lieu & capacité',
     eventsDetailLocationLabel: 'Lieu',
     eventsDetailRegistrationInfo: "Informations d'inscription",
+    eventsTabAll: 'Tout',
     eventsTabUpcoming: 'À venir',
     eventsTabLive: 'En cours',
     eventsTabPast: 'Passés',
+    orientationSessionsPdfView: 'Lire le PDF',
+    orientationSessionsPdfDownload: 'Télécharger le PDF',
+    orientationSessionsWatchYoutube: 'Replay YouTube',
     eventsEmpty: 'Aucun événement dans cette liste.',
     eventsEmptyLive: 'Aucun événement en direct pour le moment.',
     eventsRefreshing: 'Actualisation…',
@@ -5434,9 +5442,13 @@ export const HOME_COPY: Record<AppLocale, Record<HomeCopyKey, string>> = {
     eventsDetailVenue: 'المكان والسعة',
     eventsDetailLocationLabel: 'المكان',
     eventsDetailRegistrationInfo: 'معلومات التسجيل',
+    eventsTabAll: 'الكل',
     eventsTabUpcoming: 'القادمة',
     eventsTabLive: 'جارية',
     eventsTabPast: 'السابقة',
+    orientationSessionsPdfView: 'قراءة PDF',
+    orientationSessionsPdfDownload: 'تنزيل PDF',
+    orientationSessionsWatchYoutube: 'إعادة YouTube',
     eventsEmpty: 'لا توجد فعاليات في هذه القائمة.',
     eventsEmptyLive: 'لا توجد فعالية مباشرة حالياً.',
     eventsRegister: 'التسجيل',

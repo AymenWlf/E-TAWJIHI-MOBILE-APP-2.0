@@ -21,6 +21,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { EventMeetLinkButton } from '@/components/events/EventMeetLinkButton';
+import { ContestYoutubeTutorial } from '@/components/inscriptions/ContestYoutubeTutorial';
 import { EstablishmentDescriptionHtml } from '@/components/schools/EstablishmentDescriptionHtml';
 import { LiveNowPill } from '@/components/events/LiveNowPill';
 import { SidebarMenuIconButton } from '@/components/SidebarMenuIconButton';
@@ -41,6 +42,7 @@ import {
   type PlatformEventBrief,
 } from '@/services/platformEvents';
 import { brand, fontSize, radius, spacing } from '@/theme/tokens';
+import { downloadDocument, viewDocument } from '@/utils/documents';
 import { platformEventDaysRemainingLabel } from '@/utils/platformEventCountdown';
 import { resolvePlatformEventCoverUri } from '@/utils/platformEventCover';
 import { platformEventDisplayTitle, platformEventKindBadgeText } from '@/utils/platformEventLocale';
@@ -50,6 +52,7 @@ import { TAWJIH_PLUS_PRODUCT_PATH } from '@/constants/tawjihPlusAccess';
 import { classifyApiError, getUserFacingApiError, getUserFacingLoadError } from '@/utils/apiError';
 import { formatPlatformEventDetailDateTime } from '@/utils/platformEventFormat';
 import { DIR_RTL } from '@/utils/layoutDirection';
+import { parseYoutubeVideoId } from '@/utils/youtubeVideoId';
 function InfoRow({
   icon,
   label,
@@ -249,9 +252,21 @@ export default function EvenementDetailScreen() {
     await openHttpUrl(ev?.recordingUrl);
   };
 
-  const openPresentationPdf = async () => {
-    await openHttpUrl(ev?.presentationPdfUrl);
+  const viewPresentationPdf = async () => {
+    const u = ev?.presentationPdfUrl?.trim();
+    if (!u) return;
+    const ok = await viewDocument(u);
+    if (!ok) Alert.alert('', t('eventsLoadError'));
   };
+
+  const downloadPresentationPdf = async () => {
+    const u = ev?.presentationPdfUrl?.trim();
+    if (!u) return;
+    const res = await downloadDocument(u, platformEventDisplayTitle(ev, locale) || 'presentation');
+    if (!res.ok) Alert.alert('', t('eventsLoadError'));
+  };
+
+  const recordingIsYoutube = Boolean(ev?.recordingUrl && parseYoutubeVideoId(ev.recordingUrl));
 
   const openLocationMaps = async () => {
     await openHttpUrl(ev?.locationMapsUrl);
@@ -592,7 +607,11 @@ export default function EvenementDetailScreen() {
             </SectionCard>
           ) : null}
 
-          {!ev.accessLocked && (ev.recordingUrl || ev.presentationPdfUrl || ev.recordingPending) ? (
+          {!ev.accessLocked &&
+          (ev.recordingUrl ||
+            ev.presentationPdfUrl ||
+            ev.recordingPending ||
+            ev.presentationPdfPending) ? (
             <SectionCard>
               <Text style={[styles.sectionHeading, isRTL && styles.rtl]}>
                 {t('orientationSessionsReplay')}
@@ -602,23 +621,50 @@ export default function EvenementDetailScreen() {
                   {t('orientationSessionsReplayPending')}
                 </Text>
               ) : null}
+              {ev.presentationPdfPending && !ev.presentationPdfUrl ? (
+                <Text style={[styles.proseMuted, isRTL && styles.rtl]}>
+                  {t('orientationSessionsReplayPending')}
+                </Text>
+              ) : null}
               {ev.recordingUrl ? (
-                <Pressable
-                  onPress={() => void openRecording()}
-                  style={({ pressed }) => [styles.primaryBtnLg, { marginTop: 8 }, pressed && { opacity: 0.92 }]}
-                >
-                  <FontAwesome name="play-circle" size={18} color={brand.white} />
-                  <Text style={styles.primaryBtnLgTxt}>{t('orientationSessionsReplay')}</Text>
-                </Pressable>
+                recordingIsYoutube ? (
+                  <View style={{ marginTop: 8 }}>
+                    <ContestYoutubeTutorial
+                      youtubeUrl={ev.recordingUrl}
+                      title={t('orientationSessionsReplay')}
+                      playbackErrorLabel={t('inscDetailTutorialPlaybackError')}
+                      retryLabel={t('inscDetailTutorialRetry')}
+                      rtl={isRTL}
+                      showHeading={false}
+                    />
+                  </View>
+                ) : (
+                  <Pressable
+                    onPress={() => void openRecording()}
+                    style={({ pressed }) => [styles.primaryBtnLg, { marginTop: 8 }, pressed && { opacity: 0.92 }]}
+                  >
+                    <FontAwesome name="play-circle" size={18} color={brand.white} />
+                    <Text style={styles.primaryBtnLgTxt}>{t('orientationSessionsReplay')}</Text>
+                  </Pressable>
+                )
               ) : null}
               {ev.presentationPdfUrl ? (
-                <Pressable
-                  onPress={() => void openPresentationPdf()}
-                  style={({ pressed }) => [styles.secondaryBtnLg, { marginTop: 10 }, pressed && { opacity: 0.92 }]}
-                >
-                  <FontAwesome name="file-pdf-o" size={16} color={brand.primary} />
-                  <Text style={styles.secondaryBtnLgTxt}>{t('orientationSessionsPdf')}</Text>
-                </Pressable>
+                <View style={{ marginTop: 10, gap: 10 }}>
+                  <Pressable
+                    onPress={() => void viewPresentationPdf()}
+                    style={({ pressed }) => [styles.primaryBtnLg, pressed && { opacity: 0.92 }]}
+                  >
+                    <FontAwesome name="file-pdf-o" size={16} color={brand.white} />
+                    <Text style={styles.primaryBtnLgTxt}>{t('orientationSessionsPdfView')}</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => void downloadPresentationPdf()}
+                    style={({ pressed }) => [styles.secondaryBtnLg, pressed && { opacity: 0.92 }]}
+                  >
+                    <FontAwesome name="download" size={16} color={brand.primary} />
+                    <Text style={styles.secondaryBtnLgTxt}>{t('orientationSessionsPdfDownload')}</Text>
+                  </Pressable>
+                </View>
               ) : null}
             </SectionCard>
           ) : null}

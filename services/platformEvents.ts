@@ -25,6 +25,7 @@ export type PlatformEventBrief = {
   title: string;
   titleAr?: string | null;
   summary?: string | null;
+  summaryAr?: string | null;
   startsAt: string;
   endsAt: string;
   timezone: string;

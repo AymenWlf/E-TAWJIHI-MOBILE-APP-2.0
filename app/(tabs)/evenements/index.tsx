@@ -39,10 +39,14 @@ import { platformEventDaysRemainingLabel } from '@/utils/platformEventCountdown'
 import { resolvePlatformEventCoverUri } from '@/utils/platformEventCover';
 import { formatPlatformEventDurationMobile } from '@/utils/eventDuration';
 import { formatPlatformEventCardRange } from '@/utils/platformEventFormat';
-import { platformEventDisplayTitle, platformEventKindBadgeText } from '@/utils/platformEventLocale';
+import {
+  platformEventDisplaySummary,
+  platformEventDisplayTitle,
+  platformEventKindBadgeText,
+} from '@/utils/platformEventLocale';
 
 import { DIR_RTL } from '@/utils/layoutDirection';
-type TabScope = 'upcoming' | 'live' | 'past';
+type TabScope = 'all' | 'upcoming' | 'live' | 'past';
 
 function kindBadgeColors(kind: PlatformEventKind): { bg: string; text: string } {
   switch (kind) {
@@ -69,7 +73,7 @@ export default function EvenementsScreen() {
   const ar = locale === 'ar';
   const { presentShare } = useSharePreview();
   const { getValidAccessToken } = useAuth();
-  const [tab, setTab] = useState<TabScope>('upcoming');
+  const [tab, setTab] = useState<TabScope>('all');
   const [items, setItems] = useState<PlatformEventBrief[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -126,33 +130,48 @@ export default function EvenementsScreen() {
           </View>
           <HeroLangSwitch />
         </View>
-        <View style={styles.tabsRow}>
-          {(['upcoming', 'live', 'past'] as const).map((id) => {
+        <View style={[styles.tabsRow, isRTL && styles.rowRtl]}>
+          {(['all', 'upcoming', 'live', 'past'] as const).map((id) => {
             const active = tab === id;
+            const label =
+              id === 'all'
+                ? t('eventsTabAll')
+                : id === 'upcoming'
+                  ? t('eventsTabUpcoming')
+                  : id === 'past'
+                    ? t('eventsTabPast')
+                    : t('eventsTabLive');
             return (
               <Pressable
                 key={id}
                 onPress={() => setTab(id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
                 style={({ pressed }) => [
                   styles.tab,
                   active && styles.tabActive,
-                  pressed && !active && { opacity: 0.85 },
+                  id === 'live' && active && styles.tabActiveLive,
+                  pressed && !active && { opacity: 0.88 },
                 ]}
               >
-                {id === 'live' ? (
-                  <View style={[styles.tabLiveInner, isRTL && styles.rowRtl]}>
-                    <View style={[styles.liveTabBadge, active && styles.liveTabBadgeOnWhite]}>
-                      <Text style={styles.liveTabBadgeTxt}>LIVE</Text>
-                    </View>
-                    <Text style={[styles.tabTxt, active && styles.tabTxtActive, styles.tabTxtLive]} numberOfLines={1}>
-                      {t('eventsTabLive')}
-                    </Text>
-                  </View>
-                ) : (
-                  <Text style={[styles.tabTxt, active && styles.tabTxtActive]} numberOfLines={1}>
-                    {id === 'upcoming' ? t('eventsTabUpcoming') : t('eventsTabPast')}
+                <View style={[styles.tabInner, isRTL && styles.rowRtl]}>
+                  {id === 'live' ? (
+                    <View style={[styles.liveDot, active && styles.liveDotOnActive]} />
+                  ) : null}
+                  <Text
+                    style={[
+                      styles.tabTxt,
+                      active && styles.tabTxtActive,
+                      id === 'live' && active && styles.tabTxtActiveLive,
+                      isRTL && styles.rtl,
+                    ]}
+                    numberOfLines={2}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.85}
+                  >
+                    {label}
                   </Text>
-                )}
+                </View>
               </Pressable>
             );
           })}
@@ -195,6 +214,8 @@ export default function EvenementsScreen() {
               renderItem={({ item }) => {
               const coverUri = resolvePlatformEventCoverUri(item);
               const kColors = kindBadgeColors(item.kind);
+              const title = platformEventDisplayTitle(item, locale);
+              const summary = platformEventDisplaySummary(item, locale);
               const daysLeftLabel = !item.isPast
                 ? platformEventDaysRemainingLabel(locale, {
                     startsAt: item.startsAt,
@@ -215,7 +236,6 @@ export default function EvenementsScreen() {
                   <View style={styles.cardImageWrap}>
                     <Image source={{ uri: coverUri }} style={styles.cardImage} resizeMode="cover" />
                     <View style={styles.cardImageDim} />
-                    <View style={styles.cardImageFade} />
                     <View style={[styles.cardBadgesRow, isRTL && styles.rowRtl]}>
                       <View style={[styles.kindPill, { backgroundColor: kColors.bg }]}>
                         <Text style={[styles.kindPillTxt, { color: kColors.text }]}>
@@ -238,104 +258,88 @@ export default function EvenementsScreen() {
                         ) : null}
                       </View>
                     </View>
-                    <View style={[styles.heroTitleWrap, isRTL && styles.heroTitleWrapRtl]}>
-                      <Text style={[styles.heroTitle, isRTL && styles.rtl]} numberOfLines={2}>
-                        {platformEventDisplayTitle(item, locale)}
-                      </Text>
-                    </View>
                   </View>
 
                   <View style={styles.cardBody}>
-                    <View style={[styles.chipRow, isRTL && styles.rowRtl]}>
-                      <View style={[styles.infoChip, isRTL && styles.rowRtl]}>
+                    <View style={styles.copyBlock}>
+                      <Text style={[styles.cardTitle, isRTL && styles.rtl]} numberOfLines={2}>
+                        {title}
+                      </Text>
+                      {summary ? (
+                        <Text style={[styles.cardSummary, isRTL && styles.rtl]} numberOfLines={3}>
+                          {summary}
+                        </Text>
+                      ) : null}
+                    </View>
+
+                    <View style={[styles.metaRow, isRTL && styles.rowRtl]}>
+                      <View style={[styles.metaItem, isRTL && styles.rowRtl]}>
                         <FontAwesome name="calendar" size={12} color={brand.primary} />
-                        <Text style={[styles.infoChipTxt, isRTL && styles.rtl]} numberOfLines={2}>
+                        <Text style={[styles.metaTxt, isRTL && styles.rtl]} numberOfLines={2}>
                           {formatPlatformEventCardRange(item.startsAt, item.endsAt, locale, item.timezone)}
                         </Text>
                       </View>
-                      <View style={[styles.infoChip, styles.infoChipSoft, isRTL && styles.rowRtl]}>
+                      <View style={styles.metaDot} />
+                      <View style={[styles.metaItem, isRTL && styles.rowRtl]}>
                         <FontAwesome name="clock-o" size={12} color={brand.primary} />
-                        <Text style={[styles.infoChipTxt, isRTL && styles.rtl]} numberOfLines={1}>
+                        <Text style={[styles.metaTxt, isRTL && styles.rtl]} numberOfLines={1}>
                           {formatPlatformEventDurationMobile(item.startsAt, item.endsAt, locale)}
                         </Text>
                       </View>
                     </View>
 
                     {(daysLeftLabel || !item.isPast || item.locationLabel) ? (
-                      <View style={styles.statusBlock}>
+                      <View style={[styles.softMeta, isRTL && styles.rowRtl]}>
                         {daysLeftLabel ? (
-                          <View style={[styles.statusLine, isRTL && styles.rowRtl]}>
-                            <View style={styles.statusIcon}>
-                              <FontAwesome name="hourglass-half" size={11} color={brand.primary} />
-                            </View>
-                            <Text style={[styles.statusTxtPrimary, isRTL && styles.rtl]} numberOfLines={2}>
-                              {daysLeftLabel}
-                            </Text>
-                          </View>
+                          <Text style={[styles.softMetaPrimary, isRTL && styles.rtl]} numberOfLines={1}>
+                            {daysLeftLabel}
+                          </Text>
                         ) : null}
                         {!item.isPast ? (
-                          <View style={[styles.statusLine, isRTL && styles.rowRtl]}>
-                            <View
-                              style={[
-                                styles.statusIcon,
-                                item.registrationOpen !== false ? styles.statusIconOk : styles.statusIconBad,
-                              ]}
-                            >
-                              <FontAwesome
-                                name={item.registrationOpen !== false ? 'check' : 'lock'}
-                                size={10}
-                                color={item.registrationOpen !== false ? '#15803d' : '#be123c'}
-                              />
-                            </View>
-                            <Text
-                              style={[
-                                styles.statusTxt,
-                                item.registrationOpen !== false ? styles.regOpen : styles.regClosed,
-                                isRTL && styles.rtl,
-                              ]}
-                              numberOfLines={1}
-                            >
-                              {item.registrationOpen !== false ? t('eventsRegOpen') : t('eventsRegClosed')}
-                              {locked ? (ar ? ' · مقفل' : ' · Verrouillé') : ''}
-                            </Text>
-                          </View>
+                          <Text
+                            style={[
+                              styles.softMetaStatus,
+                              item.registrationOpen !== false ? styles.regOpen : styles.regClosed,
+                              isRTL && styles.rtl,
+                            ]}
+                            numberOfLines={1}
+                          >
+                            {item.registrationOpen !== false ? t('eventsRegOpen') : t('eventsRegClosed')}
+                            {locked ? (ar ? ' · مقفل' : ' · Verrouillé') : ''}
+                          </Text>
                         ) : null}
                         {item.locationLabel ? (
-                          <View style={[styles.statusLine, isRTL && styles.rowRtl]}>
-                            <View style={styles.statusIcon}>
-                              <FontAwesome name="map-marker" size={12} color={brand.textMuted} />
-                            </View>
-                            <Text style={[styles.statusTxtMuted, isRTL && styles.rtl]} numberOfLines={2}>
-                              {item.locationLabel}
-                            </Text>
-                          </View>
-                        ) : null}
-                        {item.kind === 'event' && item.locationMapsUrl ? (
-                          <Pressable
-                            onPress={async () => {
-                              const u = item.locationMapsUrl?.trim();
-                              if (!u) return;
-                              const href = /^https?:\/\//i.test(u) ? u : `https://${u}`;
-                              try {
-                                await Linking.openURL(href);
-                              } catch {
-                                /* ignore */
-                              }
-                            }}
-                            style={({ pressed }) => [
-                              styles.mapsChip,
-                              isRTL && styles.rowRtl,
-                              pressed && { opacity: 0.88 },
-                            ]}
-                            accessibilityRole="link"
-                            accessibilityLabel={t('eventsMapsLink')}
-                          >
-                            <FontAwesome name="map" size={12} color={brand.emerald} />
-                            <Text style={[styles.mapsChipTxt, isRTL && styles.rtl]}>{t('eventsMapsLink')}</Text>
-                            <FontAwesome name="external-link" size={11} color={brand.emerald} />
-                          </Pressable>
+                          <Text style={[styles.softMetaMuted, isRTL && styles.rtl]} numberOfLines={1}>
+                            {item.locationLabel}
+                          </Text>
                         ) : null}
                       </View>
+                    ) : null}
+
+                    {item.kind === 'event' && item.locationMapsUrl ? (
+                      <Pressable
+                        onPress={async () => {
+                          const u = item.locationMapsUrl?.trim();
+                          if (!u) return;
+                          const href = /^https?:\/\//i.test(u) ? u : `https://${u}`;
+                          try {
+                            await Linking.openURL(href);
+                          } catch {
+                            /* ignore */
+                          }
+                        }}
+                        style={({ pressed }) => [
+                          styles.mapsChip,
+                          isRTL && styles.rowRtl,
+                          pressed && { opacity: 0.88 },
+                        ]}
+                        accessibilityRole="link"
+                        accessibilityLabel={t('eventsMapsLink')}
+                      >
+                        <FontAwesome name="map" size={12} color={brand.emerald} />
+                        <Text style={[styles.mapsChipTxt, isRTL && styles.rtl]}>{t('eventsMapsLink')}</Text>
+                        <FontAwesome name="external-link" size={11} color={brand.emerald} />
+                      </Pressable>
                     ) : null}
 
                     <EventMeetLinkButton
@@ -349,24 +353,6 @@ export default function EvenementsScreen() {
                         void load();
                       }}
                     />
-
-                    <View style={[styles.statsRow, isRTL && styles.rowRtl]}>
-                      <View style={styles.statCell}>
-                        <Text style={styles.statLabel}>{t('eventsRegisteredLabel')}</Text>
-                        <Text style={styles.statValue}>
-                          {item.showRegistrationCount && typeof item.registrationCount === 'number'
-                            ? item.registrationCount
-                            : '—'}
-                        </Text>
-                      </View>
-                      <View style={styles.statSep} />
-                      <View style={styles.statCell}>
-                        <Text style={styles.statLabel}>{t('eventsPlacesLabel')}</Text>
-                        <Text style={styles.statValue}>
-                          {item.maxSeats != null && item.maxSeats > 0 ? item.maxSeats : '—'}
-                        </Text>
-                      </View>
-                    </View>
 
                     <View style={[styles.cardFooter, isRTL && styles.rowRtl]}>
                       <Text style={[styles.detailLink, isRTL && styles.rtl]}>{t('eventsOpenDetail')}</Text>
@@ -454,46 +440,64 @@ const styles = StyleSheet.create({
   heroTitle: { color: brand.white, fontSize: fontSize.xl, fontWeight: '900' },
   tabsRow: {
     flexDirection: 'row',
+    alignItems: 'stretch',
     gap: 6,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    padding: 4,
-    borderRadius: radius.full,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    padding: 5,
+    borderRadius: radius.lg,
   },
   tab: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 4,
-    borderRadius: radius.full,
+    paddingVertical: 10,
+    paddingHorizontal: 6,
+    borderRadius: radius.md,
     minWidth: 0,
+    minHeight: 44,
   },
-  tabActive: { backgroundColor: brand.white },
-  tabLiveInner: {
+  tabActive: {
+    backgroundColor: brand.white,
+    shadowColor: '#0f172a',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  tabActiveLive: {
+    backgroundColor: '#fff1f2',
+  },
+  tabInner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 5,
     maxWidth: '100%',
   },
-  liveTabBadge: {
-    paddingHorizontal: 5,
-    paddingVertical: 2,
+  liveDot: {
+    width: 7,
+    height: 7,
     borderRadius: 4,
-    backgroundColor: 'rgba(239, 68, 68, 0.95)',
+    backgroundColor: '#fecaca',
   },
-  liveTabBadgeOnWhite: {
+  liveDotOnActive: {
     backgroundColor: '#dc2626',
   },
-  liveTabBadgeTxt: {
-    fontSize: 8,
-    fontWeight: '900',
-    color: '#fff',
-    letterSpacing: 0.6,
+  tabTxt: {
+    color: 'rgba(255,255,255,0.92)',
+    fontWeight: '700',
+    fontSize: 13,
+    lineHeight: 16,
+    textAlign: 'center',
+    flexShrink: 1,
   },
-  tabTxt: { color: brand.white, fontWeight: '700', fontSize: fontSize.xs },
-  tabTxtActive: { color: brand.primary, fontWeight: '800' },
-  tabTxtLive: { flexShrink: 1 },
+  tabTxtActive: {
+    color: brand.primary,
+    fontWeight: '800',
+  },
+  tabTxtActiveLive: {
+    color: '#be123c',
+  },
   list: {
     flexGrow: 1,
     padding: spacing.lg,
@@ -505,40 +509,31 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(51, 62, 143, 0.12)',
+    borderColor: 'rgba(51, 62, 143, 0.1)',
     shadowColor: '#333E8F',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.1,
-    shadowRadius: 18,
-    elevation: 4,
-    position: 'relative',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.08,
+    shadowRadius: 14,
+    elevation: 3,
   },
   cardPressed: { opacity: 0.97, transform: [{ scale: 0.992 }] },
   cardImageWrap: {
     width: '100%',
-    aspectRatio: 16 / 10,
-    minHeight: 168,
+    aspectRatio: 16 / 9,
+    minHeight: 140,
     backgroundColor: brand.chatSurface,
     position: 'relative',
   },
   cardImage: { ...StyleSheet.absoluteFillObject },
   cardImageDim: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(15, 23, 42, 0.18)',
-  },
-  cardImageFade: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: '58%',
-    backgroundColor: 'rgba(15, 23, 42, 0.62)',
+    backgroundColor: 'rgba(15, 23, 42, 0.12)',
   },
   cardBadgesRow: {
     position: 'absolute',
-    left: spacing.md,
-    right: spacing.md,
-    top: spacing.md,
+    left: spacing.sm + 2,
+    right: spacing.sm + 2,
+    top: spacing.sm + 2,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -547,137 +542,105 @@ const styles = StyleSheet.create({
   },
   badgeTrail: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   kindPill: {
-    paddingHorizontal: 11,
-    paddingVertical: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: radius.full,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: 'rgba(255,255,255,0.28)',
   },
-  kindPillTxt: { fontSize: 10, fontWeight: '900', letterSpacing: 0.5 },
+  kindPillTxt: { fontSize: 10, fontWeight: '900', letterSpacing: 0.4 },
   reservedPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    paddingHorizontal: 9,
-    paddingVertical: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
     borderRadius: radius.full,
     backgroundColor: 'rgba(51, 62, 143, 0.92)',
   },
   reservedPillTxt: { fontSize: 9, fontWeight: '900', color: '#fff', letterSpacing: 0.6 },
   pastPill: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
     borderRadius: radius.full,
     backgroundColor: 'rgba(15, 23, 42, 0.72)',
   },
   pastPillTxt: { fontSize: 10, fontWeight: '800', color: '#fff' },
-  heroTitleWrap: {
-    position: 'absolute',
-    left: spacing.md,
-    right: spacing.md,
-    bottom: spacing.md,
-    zIndex: 2,
-  },
-  heroTitleWrapRtl: { alignItems: 'flex-end' },
-  heroTitle: {
-    fontSize: fontSize.lg,
-    fontWeight: '900',
-    color: brand.white,
-    lineHeight: 26,
-    textShadowColor: 'rgba(0,0,0,0.35)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
-  },
   cardBody: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
     paddingBottom: spacing.md,
-    gap: spacing.md,
+    gap: spacing.sm + 2,
     backgroundColor: brand.white,
   },
-  chipRow: {
+  copyBlock: { gap: 6 },
+  cardTitle: {
+    fontSize: fontSize.md + 1,
+    fontWeight: '900',
+    color: brand.text,
+    lineHeight: 24,
+  },
+  cardSummary: {
+    fontSize: fontSize.sm,
+    color: brand.textSecondary,
+    fontWeight: '500',
+    lineHeight: 20,
+  },
+  metaRow: {
     flexDirection: 'row',
+    alignItems: 'center',
     flexWrap: 'wrap',
     gap: 8,
   },
-  infoChip: {
-    flexGrow: 1,
-    flexBasis: '46%',
+  metaItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 11,
-    borderRadius: radius.md,
-    backgroundColor: brand.chatSurface,
-    borderWidth: 1,
-    borderColor: 'rgba(51, 62, 143, 0.1)',
+    gap: 6,
+    flexShrink: 1,
+    minWidth: 0,
   },
-  infoChipSoft: {
-    backgroundColor: brand.backgroundSoft,
+  metaDot: {
+    width: 3,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: 'rgba(51, 62, 143, 0.28)',
   },
-  infoChipTxt: {
-    flex: 1,
+  metaTxt: {
+    flexShrink: 1,
     minWidth: 0,
     fontSize: fontSize.xs,
     color: brand.text,
     fontWeight: '700',
     lineHeight: 16,
   },
-  statusBlock: {
-    gap: 10,
-    padding: spacing.md,
-    borderRadius: radius.lg,
-    backgroundColor: brand.backgroundSoft,
-    borderWidth: 1,
-    borderColor: brand.border,
-  },
-  statusLine: {
+  softMeta: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-  },
-  statusIcon: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+    flexWrap: 'wrap',
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: brand.chatSurface,
+    gap: 8,
   },
-  statusIconOk: { backgroundColor: 'rgba(21, 128, 61, 0.12)' },
-  statusIconBad: { backgroundColor: 'rgba(190, 18, 60, 0.1)' },
-  statusTxtPrimary: {
-    flex: 1,
-    minWidth: 0,
-    fontSize: fontSize.sm,
+  softMetaPrimary: {
+    fontSize: fontSize.xs,
     color: brand.primary,
     fontWeight: '800',
-    lineHeight: 20,
   },
-  statusTxt: {
-    flex: 1,
-    minWidth: 0,
+  softMetaStatus: {
     fontSize: fontSize.xs,
     fontWeight: '700',
-    lineHeight: 18,
   },
-  statusTxtMuted: {
-    flex: 1,
-    minWidth: 0,
+  softMetaMuted: {
     fontSize: fontSize.xs,
-    color: brand.textSecondary,
+    color: brand.textMuted,
     fontWeight: '600',
-    lineHeight: 18,
+    flexShrink: 1,
   },
   mapsChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     alignSelf: 'flex-start',
-    marginTop: 2,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
+    paddingVertical: 7,
+    paddingHorizontal: 11,
     borderRadius: radius.full,
     backgroundColor: 'rgba(4, 120, 87, 0.1)',
     borderWidth: 1,
@@ -690,39 +653,20 @@ const styles = StyleSheet.create({
   },
   regOpen: { color: '#15803d' },
   regClosed: { color: '#be123c' },
-  statsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.sm,
-    backgroundColor: brand.chatSurface,
-    borderRadius: radius.lg,
-  },
-  statCell: { flex: 1, alignItems: 'center' },
-  statSep: {
-    width: StyleSheet.hairlineWidth,
-    alignSelf: 'stretch',
-    backgroundColor: 'rgba(51, 62, 143, 0.18)',
-  },
-  statLabel: {
-    fontSize: 9,
-    fontWeight: '800',
-    color: brand.textMuted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  statValue: { fontSize: fontSize.md, fontWeight: '900', color: brand.primary, marginTop: 3 },
   cardFooter: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
-    paddingTop: 2,
+    marginTop: 2,
+    paddingTop: spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'rgba(51, 62, 143, 0.1)',
   },
   detailLink: { flex: 1, fontSize: fontSize.sm, fontWeight: '800', color: brand.primary },
   detailChevronWrap: {
-    width: 36,
-    height: 36,
+    width: 34,
+    height: 34,
     borderRadius: radius.full,
     backgroundColor: brand.primary,
     alignItems: 'center',

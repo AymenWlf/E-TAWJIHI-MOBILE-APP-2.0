@@ -60,20 +60,15 @@ export function guardTawjihPlusPracticalLink(
   run();
 }
 
-/** Défi du jour : client TAWJIH PLUS / TASSJIL requis. */
+/** Défi du jour / SNAKE : ouvert à tous les comptes connectés (sans TAWJIH PLUS). */
 export function guardDailyChallengeAccess(
-  gate: TawjihPlusParcoursGate,
+  _gate: TawjihPlusParcoursGate | undefined,
   isLoggedIn: boolean,
   run: () => void,
   onNeedLogin: () => void,
 ): void {
   if (!isLoggedIn) {
     onNeedLogin();
-    return;
-  }
-  if (gate.loading) return;
-  if (!gate.hasAccess) {
-    promptTawjihPlusParcoursLock(gate);
     return;
   }
   run();
